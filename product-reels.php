@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.4.3b2
+ * Version: 0.4.3b3
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.4.3b2' );
+define( 'PRODUCT_REELS_VERSION', '0.4.3b3' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -134,6 +134,24 @@ function product_reels_ffmpeg_path(): string {
 	return $path;
 }
 
+/**
+ * Block direct web access to the binary directory (it lives inside uploads).
+ * Covers Apache 2.2 and 2.4; other servers need an equivalent rule.
+ */
+function product_reels_protect_bin_dir(): void {
+	$dir = product_reels_bin_dir();
+	if ( ! is_dir( $dir ) ) {
+		return;
+	}
+	$htaccess = $dir . '/.htaccess';
+	if ( ! file_exists( $htaccess ) ) {
+		@file_put_contents( $htaccess, "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder deny,allow\nDeny from all\n</IfModule>\n" );
+	}
+	if ( ! file_exists( $dir . '/index.php' ) ) {
+		@file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" );
+	}
+}
+
 function product_reels_has_ffmpeg(): bool {
 	return product_reels_ffmpeg_path() !== '';
 }
@@ -166,7 +184,6 @@ class Product_Reels_Plugin {
 		add_action( 'admin_init',                  [ $this, 'register_settings' ] );
 		add_action( 'wp_ajax_product_reels_generate_assets',     [ $this, 'ajax_generate_assets' ] );
 		add_action( 'wp_ajax_product_reels_download_ffmpeg',      [ $this, 'ajax_download_ffmpeg' ] );
-		add_action( 'wp_ajax_product_reels_download_ffmpeg_do',   [ $this, 'ajax_download_ffmpeg_do' ] );
 		add_action( 'wp_ajax_product_reels_remove_ffmpeg',        [ $this, 'ajax_remove_ffmpeg' ] );
 		add_action( 'wp_ajax_product_reels_test_ffmpeg',          [ $this, 'ajax_test_ffmpeg' ] );
 	}
@@ -1109,17 +1126,24 @@ class Product_Reels_Plugin {
 			wp_send_json_error( [ 'message' => __( 'Permission denied.', 'product-reels' ) ] );
 		}
 
+		if ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS ) {
+			wp_send_json_error( [ 'message' => __( 'Downloading binaries is disabled because DISALLOW_FILE_MODS is set. Install FFmpeg on the server and use the manual path instead.', 'product-reels' ) ] );
+		}
+
+		if ( ! function_exists( 'exec' ) ) {
+			wp_send_json_error( [ 'message' => __( 'exec() is disabled on this server, so the downloaded binary could not be extracted or run.', 'product-reels' ) ] );
+		}
+
 		$download_info = product_reels_ffmpeg_download_info();
 		if ( ! $download_info ) {
 			wp_send_json_error( [ 'message' => __( 'Automatic download is not supported for this server architecture.', 'product-reels' ) ] );
 		}
 
-		// Ensure bin directory exists.
 		$bin_dir = product_reels_bin_dir();
 		if ( ! is_dir( $bin_dir ) ) {
 			wp_mkdir_p( $bin_dir );
-			file_put_contents( $bin_dir . '/.htaccess', "Order deny,allow\nDeny from all\n" );
 		}
+		product_reels_protect_bin_dir();
 
 		if ( ! is_writable( $bin_dir ) ) {
 			wp_send_json_error( [ 'message' => sprintf(
@@ -1129,35 +1153,9 @@ class Product_Reels_Plugin {
 			) ] );
 		}
 
-		// This is a blocking call — JS should display a spinner before triggering it.
-		$this->ajax_download_ffmpeg_do();
-	}
-
-	/**
-	 * Second phase: blocking download + extraction.
-	 * JS calls this after the first ack so the UI can show a spinner.
-	 */
-	public function ajax_download_ffmpeg_do(): void {
-		check_ajax_referer( 'product_reels_admin', 'nonce' );
-
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( [ 'message' => __( 'Permission denied.', 'product-reels' ) ] );
-		}
-
 		// Increase time limit — large file download can take a while.
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 300 );
-		}
-
-		$download_info = product_reels_ffmpeg_download_info();
-		if ( ! $download_info ) {
-			wp_send_json_error( [ 'message' => __( 'Unsupported architecture.', 'product-reels' ) ] );
-		}
-
-		$bin_dir = product_reels_bin_dir();
-		if ( ! is_dir( $bin_dir ) ) {
-			wp_mkdir_p( $bin_dir );
-			file_put_contents( $bin_dir . '/.htaccess', "Order deny,allow\nDeny from all\n" );
 		}
 
 		$tarball = $bin_dir . '/ffmpeg-static.tar.xz';
@@ -1170,11 +1168,13 @@ class Product_Reels_Plugin {
 		] );
 
 		if ( is_wp_error( $response ) ) {
+			@unlink( $tarball );
 			wp_send_json_error( [ 'message' => $response->get_error_message() ] );
 		}
 
 		$code = wp_remote_retrieve_response_code( $response );
 		if ( $code !== 200 ) {
+			@unlink( $tarball );
 			wp_send_json_error( [ 'message' => sprintf(
 				/* translators: %d: HTTP status code */
 				__( 'Download failed (HTTP %d).', 'product-reels' ),
@@ -1183,47 +1183,63 @@ class Product_Reels_Plugin {
 		}
 
 		if ( ! file_exists( $tarball ) || filesize( $tarball ) < 1024 * 1024 ) {
+			@unlink( $tarball );
 			wp_send_json_error( [ 'message' => __( 'Downloaded file appears corrupt or too small.', 'product-reels' ) ] );
 		}
 
-		// Extract only the ffmpeg binary from the tarball.
+		// Verify the archive against the checksum published next to it before
+		// anything from it is executed on this server.
+		$md5_response = wp_remote_get( $download_info['url'] . '.md5', [ 'timeout' => 30 ] );
+		$expected_md5 = is_wp_error( $md5_response ) ? '' : strtolower( substr( trim( wp_remote_retrieve_body( $md5_response ) ), 0, 32 ) );
+		if ( ! preg_match( '/^[a-f0-9]{32}$/', $expected_md5 ) || ! hash_equals( $expected_md5, (string) md5_file( $tarball ) ) ) {
+			@unlink( $tarball );
+			wp_send_json_error( [ 'message' => __( 'The downloaded archive failed checksum verification and was discarded.', 'product-reels' ) ] );
+		}
+
+		// Extract only the ffmpeg binary to a temporary file, so a failed
+		// extraction never replaces a working binary.
 		// The archive structure is: ffmpeg-*-static/ffmpeg
 		$binary_dest = product_reels_managed_binary();
+		$binary_tmp  = $binary_dest . '.tmp';
+		$error_log   = $bin_dir . '/extract-error.log';
 		$cmd = sprintf(
-			'tar -xJf %s --wildcards --no-anchored "ffmpeg" -O > %s 2>&1',
+			'tar -xJf %s --wildcards --no-anchored "ffmpeg" -O > %s 2> %s',
 			escapeshellarg( $tarball ),
-			escapeshellarg( $binary_dest )
+			escapeshellarg( $binary_tmp ),
+			escapeshellarg( $error_log )
 		);
-		$output = [];
+		$output      = [];
 		$return_code = 0;
 		exec( $cmd, $output, $return_code );
 
-		// Clean up tarball regardless.
+		$tar_errors = file_exists( $error_log ) ? trim( (string) file_get_contents( $error_log ) ) : '';
+		@unlink( $error_log );
 		@unlink( $tarball );
 
-		if ( $return_code !== 0 || ! file_exists( $binary_dest ) || filesize( $binary_dest ) < 1024 * 100 ) {
+		if ( $return_code !== 0 || ! file_exists( $binary_tmp ) || filesize( $binary_tmp ) < 1024 * 100 ) {
+			@unlink( $binary_tmp );
 			wp_send_json_error( [
 				'message' => __( 'Extraction failed. The tar command may not support .xz on this server.', 'product-reels' )
-					. ( $output ? ' ' . implode( ' ', $output ) : '' ),
+					. ( $tar_errors !== '' ? ' ' . mb_substr( $tar_errors, -500 ) : '' ),
 			] );
 		}
 
-		// Make executable.
-		chmod( $binary_dest, 0755 );
+		chmod( $binary_tmp, 0755 );
+		if ( ! @rename( $binary_tmp, $binary_dest ) ) {
+			@unlink( $binary_tmp );
+			wp_send_json_error( [ 'message' => __( 'Could not move the extracted binary into place.', 'product-reels' ) ] );
+		}
 
 		// Verify it runs.
 		$ver = [];
 		exec( escapeshellarg( $binary_dest ) . ' -version 2>&1', $ver );
 		$version_line = $ver[0] ?? '';
 
-		// Store the path so detection picks it up immediately.
-		// (The managed path check in product_reels_ffmpeg_path() handles this,
-		//  but clearing the static cache ensures the settings page reflects it.)
 		wp_send_json_success( [
 			'message' => sprintf(
 				/* translators: %s: ffmpeg version string */
 				__( 'FFmpeg installed successfully! %s', 'product-reels' ),
-				$version_line ? '(' . esc_html( $version_line ) . ')' : ''
+				$version_line ? '(' . $version_line . ')' : ''
 			),
 			'path'    => $binary_dest,
 		] );
@@ -1326,12 +1342,6 @@ class Product_Reels_Plugin {
 		if ( file_exists( $managed ) ) {
 			unlink( $managed );
 		}
-		// Also remove the htaccess we created.
-		$htaccess = product_reels_bin_dir() . '/.htaccess';
-		if ( file_exists( $htaccess ) ) {
-			@unlink( $htaccess );
-		}
-
 		wp_send_json_success( [ 'message' => __( 'Managed FFmpeg binary removed.', 'product-reels' ) ] );
 	}
 }
