@@ -1,6 +1,7 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: Product Reels 0.4.0\n"
+"Project-Id-Version: Product Reels 0.4.3\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-24 00:00-0300\n"
 "PO-Revision-Date: 2026-08-24 00:00-0300\n"
@@ -385,10 +386,6 @@ msgstr ""
 msgid "Re-download / update"
 msgstr ""
 
-#: product-reels/product-reels.php:1019
-msgid "Reels are ordered by Menu Order (drag to reorder in the admin list) then by publish date."
-msgstr ""
-
 #: product-reels/product-reels.php:790
 msgid "Reloading…"
 msgstr ""
@@ -521,10 +518,6 @@ msgstr ""
 msgid "Unknown error."
 msgstr ""
 
-#: product-reels/product-reels.php:1107
-msgid "Unsupported architecture."
-msgstr ""
-
 #: product-reels/product-reels.php:292
 msgid "Upload an .mp4 or .webm file directly to the Media Library. Recommended format: MP4 (H.264)."
 msgstr ""
@@ -607,4 +600,55 @@ msgstr ""
 
 #: product-reels/product-reels.php:760
 msgid "Close"
+msgstr ""
+
+msgid "exec() / shell_exec() enabled"
+msgstr ""
+
+msgid "FFmpeg binary found"
+msgstr ""
+
+msgid "FFmpeg runs (-version)"
+msgstr ""
+
+msgid "Test encode (libx264)"
+msgstr ""
+
+msgid "Frame extraction"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Path"
+msgstr ""
+
+msgid "Raw output (include this in support requests)"
+msgstr ""
+
+msgid "FFmpeg version output"
+msgstr ""
+
+msgid "Test encode output"
+msgstr ""
+
+msgid "Frame extraction output"
+msgstr ""
+
+msgid "Reels are ordered by Menu Order (set Order in the Page Attributes box) then by publish date."
+msgstr ""
+
+msgid "Downloading binaries is disabled because DISALLOW_FILE_MODS is set. Install FFmpeg on the server and use the manual path instead."
+msgstr ""
+
+msgid "exec() is disabled on this server, so the downloaded binary could not be extracted or run."
+msgstr ""
+
+msgid "The downloaded archive failed checksum verification and was discarded."
+msgstr ""
+
+msgid "Could not move the extracted binary into place."
 msgstr ""

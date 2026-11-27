@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.4.3b4
+ * Version: 0.4.3b5
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.4.3b4' );
+define( 'PRODUCT_REELS_VERSION', '0.4.3b5' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -855,12 +855,25 @@ class Product_Reels_Plugin {
 				'reloading'       => __( 'Reloading…', 'product-reels' ),
 				'unknownError'    => __( 'Unknown error.', 'product-reels' ),
 				'retryDownload'   => __( '⬇️ Retry download', 'product-reels' ),
+				/* translators: %d: HTTP status code */
 				'downloadTimedOut' => __( 'Server error (HTTP %d). The download may have timed out — try increasing PHP max_execution_time.', 'product-reels' ),
 				'removeFfmpegConfirm' => __( 'Remove the plugin-managed FFmpeg binary? You can re-download it at any time.', 'product-reels' ),
 				'removing'        => __( 'Removing…', 'product-reels' ),
 				'errorRemovingBinary' => __( 'Error removing binary.', 'product-reels' ),
 				'serverError'     => __( 'Server error.', 'product-reels' ),
 				'runningTest'     => __( '⏳ Running test…', 'product-reels' ),
+				'testExecEnabled' => __( 'exec() / shell_exec() enabled', 'product-reels' ),
+				'testBinaryFound' => __( 'FFmpeg binary found', 'product-reels' ),
+				'testRuns'        => __( 'FFmpeg runs (-version)', 'product-reels' ),
+				'testEncode'      => __( 'Test encode (libx264)', 'product-reels' ),
+				'testFrame'       => __( 'Frame extraction', 'product-reels' ),
+				'testOk'          => __( 'OK', 'product-reels' ),
+				'testFailed'      => __( 'Failed', 'product-reels' ),
+				'testPath'        => __( 'Path', 'product-reels' ),
+				'testRawOutput'   => __( 'Raw output (include this in support requests)', 'product-reels' ),
+				'testVersionOutput' => __( 'FFmpeg version output', 'product-reels' ),
+				'testEncodeOutput'  => __( 'Test encode output', 'product-reels' ),
+				'testFrameOutput'   => __( 'Frame extraction output', 'product-reels' ),
 			],
 		] );
 	}
@@ -1081,7 +1094,7 @@ class Product_Reels_Plugin {
 				<h2><?php esc_html_e( 'Theme Integration', 'product-reels' ); ?></h2>
 				<p><?php esc_html_e( 'Call the following function anywhere in your theme template or page builder PHP block to render the reels carousel:', 'product-reels' ); ?></p>
 				<pre class="pr-code-block">&lt;?php product_reels_render_section(); ?&gt;</pre>
-				<p class="pr-settings-desc"><?php esc_html_e( 'Reels are ordered by Menu Order (drag to reorder in the admin list) then by publish date.', 'product-reels' ); ?></p>
+				<p class="pr-settings-desc"><?php esc_html_e( 'Reels are ordered by Menu Order (set Order in the Page Attributes box) then by publish date.', 'product-reels' ); ?></p>
 			</div>
 
 			<!-- ================================================================
