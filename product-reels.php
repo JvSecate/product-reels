@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.4.3b3
+ * Version: 0.4.3b4
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.4.3b3' );
+define( 'PRODUCT_REELS_VERSION', '0.4.3b4' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -632,7 +632,7 @@ class Product_Reels_Plugin {
 
 		if ( $action === 'thumbnail' ) {
 			$offset   = absint( get_post_meta( $post_id, '_pr_thumb_offset', true ) );
-			$out_file = $dest_dir . $slug . '-thumb.jpg';
+			$out_file = $dest_dir . wp_unique_filename( $dest_dir, $slug . '-thumb.jpg' );
 			$cmd      = sprintf(
 				'%s -y -ss %d -i %s -frames:v 1 -q:v 2 %s 2>&1',
 				escapeshellarg( $ffmpeg ),
@@ -666,7 +666,7 @@ class Product_Reels_Plugin {
 
 		if ( $action === 'preview' ) {
 			$duration = min( 30, absint( get_post_meta( $post_id, '_pr_preview_duration', true ) ) ?: 5 );
-			$out_file = $dest_dir . $slug . '-preview.mp4';
+			$out_file = $dest_dir . wp_unique_filename( $dest_dir, $slug . '-preview.mp4' );
 			// Trim + strip audio + scale to max 480px wide + high quality compression.
 			$cmd = sprintf(
 				'%s -y -i %s -t %d -an -vf "scale=\'min(480,iw)\':-2" -c:v libx264 -preset fast -crf 28 -movflags +faststart %s 2>&1',
@@ -812,7 +812,8 @@ class Product_Reels_Plugin {
 	 * -------------------------------------------------------------------- */
 	public function enqueue_frontend_assets(): void {
 		wp_enqueue_style( 'product-reels', PRODUCT_REELS_URL . 'assets/product-reels.css', [], PRODUCT_REELS_VERSION );
-		wp_enqueue_script( 'product-reels', PRODUCT_REELS_URL . 'assets/product-reels.js', [], PRODUCT_REELS_VERSION, true );
+		// The script is only enqueued when a reels section is actually rendered.
+		wp_register_script( 'product-reels', PRODUCT_REELS_URL . 'assets/product-reels.js', [], PRODUCT_REELS_VERSION, true );
 		wp_localize_script(
 			'product-reels',
 			'ProductReelsFrontend',
@@ -1350,15 +1351,19 @@ class Product_Reels_Plugin {
  * Front-end render function
  * ====================================================================== */
 function product_reels_render_section(): void {
-	$reels = new WP_Query( [
+	$reels = new WP_Query( apply_filters( 'product_reels_query_args', [
 		'post_type'      => 'product_reel',
+		'post_status'    => 'publish',
 		'posts_per_page' => 20,
 		'orderby'        => [ 'menu_order' => 'ASC', 'date' => 'DESC' ],
-	] );
+		'no_found_rows'  => true,
+	] ) );
 
 	if ( ! $reels->have_posts() ) {
 		return;
 	}
+
+	wp_enqueue_script( 'product-reels' );
 	?>
 	<section class="reels-section" id="reels">
 		<div class="reels-wrap">
@@ -1391,6 +1396,10 @@ function product_reels_render_section(): void {
 
 					$product_id     = absint( get_post_meta( $post_id, '_pr_product_id', true ) );
 					$linked_product = $product_id && function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+					// Never expose drafts, private or trashed products on the storefront.
+					if ( $linked_product && $linked_product->get_status() !== 'publish' ) {
+						$linked_product = null;
+					}
 					?>
 					<article class="reel-card" role="listitem"
 						data-full-src="<?php echo esc_url( $video_url ); ?>">
