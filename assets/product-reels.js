@@ -73,7 +73,9 @@
           return;
         }
 
-        grid.setPointerCapture?.(event.pointerId);
+        // Pointer capture is deferred until the pointer actually drags: capturing
+        // on pointerdown retargets the click to the grid, so reels and product
+        // links never receive mouse clicks.
         isDragging = true;
         didDrag = false;
         grid.dataset.productReelsDragged = '0';
@@ -89,9 +91,14 @@
 
         const deltaX = event.clientX - startX;
 
-        if (Math.abs(deltaX) > 6) {
+        if (!didDrag) {
+          if (Math.abs(deltaX) <= 6) {
+            return;
+          }
+
           didDrag = true;
           grid.dataset.productReelsDragged = '1';
+          grid.setPointerCapture?.(event.pointerId);
         }
 
         grid.scrollLeft = startScrollLeft - deltaX;
@@ -116,6 +123,10 @@
         grid.dataset.productReelsDragged = '0';
       }, true);
     });
+
+    if (!document.querySelector('.reel-video')) {
+      return;
+    }
 
     const lightbox = document.createElement('div');
     lightbox.className = 'reel-lightbox';
