@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.4.3b1
+ * Version: 0.4.3b2
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.4.3b1' );
+define( 'PRODUCT_REELS_VERSION', '0.4.3b2' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -534,6 +534,12 @@ class Product_Reels_Plugin {
 			if ( isset( $_POST[ $key ] ) ) {
 				$raw   = wp_unslash( $_POST[ $key ] );
 				$value = $sanitizer( $raw );
+				if ( $key === '_pr_video_source' && ! in_array( $value, [ 'url', 'upload' ], true ) ) {
+					$value = 'url';
+				}
+				if ( $key === '_pr_preview_duration' ) {
+					$value = min( 30, max( 1, $value ) );
+				}
 				update_post_meta( $post_id, $key, $value );
 			}
 		}
@@ -549,19 +555,27 @@ class Product_Reels_Plugin {
 	public function ajax_generate_assets(): void {
 		check_ajax_referer( 'product_reels_admin', 'nonce' );
 
-		if ( ! current_user_can( 'edit_posts' ) ) {
-			wp_send_json_error( [ 'message' => __( 'Permission denied.', 'product-reels' ) ] );
-		}
-
 		$post_id = absint( $_POST['post_id'] ?? 0 );
 		$action  = sanitize_key( $_POST['generate'] ?? '' );
 
-		if ( ! $post_id || ! in_array( $action, [ 'thumbnail', 'preview' ], true ) ) {
+		if ( ! $post_id || get_post_type( $post_id ) !== 'product_reel' || ! in_array( $action, [ 'thumbnail', 'preview' ], true ) ) {
 			wp_send_json_error( [ 'message' => __( 'Invalid request.', 'product-reels' ) ] );
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			wp_send_json_error( [ 'message' => __( 'Permission denied.', 'product-reels' ) ] );
+		}
+
+		if ( ! function_exists( 'shell_exec' ) ) {
+			wp_send_json_error( [ 'message' => $this->format_ffmpeg_error( __( 'FFmpeg is not available on this server.', 'product-reels' ), null ) ] );
 		}
 
 		if ( ! product_reels_has_ffmpeg() ) {
 			wp_send_json_error( [ 'message' => __( 'FFmpeg is not available on this server.', 'product-reels' ) ] );
+		}
+
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 );
 		}
 
 		// Resolve video file path.
@@ -572,6 +586,14 @@ class Product_Reels_Plugin {
 		} else {
 			$video_url  = get_post_meta( $post_id, '_pr_video_url', true );
 			$video_path = $video_url ? $this->fetch_remote_video( $video_url ) : '';
+			if ( $video_path ) {
+				// The downloaded copy is only needed for this request.
+				register_shutdown_function( static function () use ( $video_path ) {
+					if ( file_exists( $video_path ) ) {
+						@unlink( $video_path );
+					}
+				} );
+			}
 		}
 
 		if ( ! $video_path || ! file_exists( $video_path ) ) {
@@ -612,9 +634,9 @@ class Product_Reels_Plugin {
 			if ( is_wp_error( $att_id ) ) {
 				wp_send_json_error( [ 'message' => $att_id->get_error_message() ] );
 			}
-			// Remove old thumbnail attachment if different.
+			// Remove the previous thumbnail only if this plugin generated it.
 			$old_id = absint( get_post_meta( $post_id, '_pr_thumbnail_id', true ) );
-			if ( $old_id && $old_id !== $att_id ) {
+			if ( $old_id && $old_id !== $att_id && $this->is_generated_attachment( $old_id, $post_id ) ) {
 				wp_delete_attachment( $old_id, true );
 			}
 			update_post_meta( $post_id, '_pr_thumbnail_id', $att_id );
@@ -626,7 +648,7 @@ class Product_Reels_Plugin {
 		}
 
 		if ( $action === 'preview' ) {
-			$duration = absint( get_post_meta( $post_id, '_pr_preview_duration', true ) ) ?: 5;
+			$duration = min( 30, absint( get_post_meta( $post_id, '_pr_preview_duration', true ) ) ?: 5 );
 			$out_file = $dest_dir . $slug . '-preview.mp4';
 			// Trim + strip audio + scale to max 480px wide + high quality compression.
 			$cmd = sprintf(
@@ -648,14 +670,18 @@ class Product_Reels_Plugin {
 				wp_send_json_error( [ 'message' => $att_id->get_error_message() ] );
 			}
 			$old_id = absint( get_post_meta( $post_id, '_pr_preview_attachment_id', true ) );
-			if ( $old_id && $old_id !== $att_id ) {
+			if ( $old_id && $old_id !== $att_id && $this->is_generated_attachment( $old_id, $post_id ) ) {
 				wp_delete_attachment( $old_id, true );
 			}
 			update_post_meta( $post_id, '_pr_preview_attachment_id', $att_id );
 			wp_send_json_success( [
 				'attachment_id' => $att_id,
 				'url'           => wp_get_attachment_url( $att_id ),
-				'message'       => sprintf( __( 'Preview clip generated (%ds)!', 'product-reels' ), $duration ),
+				'message'       => sprintf(
+					/* translators: %d: clip duration in seconds */
+					__( 'Preview clip generated (%ds)!', 'product-reels' ),
+					$duration
+				),
 			] );
 		}
 	}
@@ -697,9 +723,15 @@ class Product_Reels_Plugin {
 			return '';
 		}
 		// Rename with extension so FFmpeg can detect the format.
-		$ext  = pathinfo( parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) ?: 'mp4';
+		$ext = strtolower( pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+		if ( ! in_array( $ext, [ 'mp4', 'm4v', 'webm', 'mov', 'ogv' ], true ) ) {
+			$ext = 'mp4';
+		}
 		$dest = $tmp . '.' . $ext;
-		rename( $tmp, $dest );
+		if ( ! @rename( $tmp, $dest ) ) {
+			@unlink( $tmp );
+			return '';
+		}
 		return $dest;
 	}
 
@@ -740,8 +772,22 @@ class Product_Reels_Plugin {
 
 		$metadata = wp_generate_attachment_metadata( $att_id, $new_path );
 		wp_update_attachment_metadata( $att_id, $metadata );
+		update_post_meta( $att_id, '_pr_generated', '1' );
 
 		return $att_id;
+	}
+
+	/**
+	 * Whether an attachment was generated by this plugin for the given reel.
+	 * Media picked from the library by the user must never be deleted.
+	 */
+	private function is_generated_attachment( int $att_id, int $post_id ): bool {
+		if ( (int) wp_get_post_parent_id( $att_id ) !== $post_id ) {
+			return false;
+		}
+		// Files generated before the flag existed are named pr-{reel id}-*.
+		return get_post_meta( $att_id, '_pr_generated', true ) === '1'
+			|| str_starts_with( basename( (string) get_attached_file( $att_id ) ), 'pr-' . $post_id . '-' );
 	}
 
 	/* -----------------------------------------------------------------------
@@ -1129,7 +1175,11 @@ class Product_Reels_Plugin {
 
 		$code = wp_remote_retrieve_response_code( $response );
 		if ( $code !== 200 ) {
-			wp_send_json_error( [ 'message' => sprintf( __( 'Download failed (HTTP %d).', 'product-reels' ), $code ) ] );
+			wp_send_json_error( [ 'message' => sprintf(
+				/* translators: %d: HTTP status code */
+				__( 'Download failed (HTTP %d).', 'product-reels' ),
+				$code
+			) ] );
 		}
 
 		if ( ! file_exists( $tarball ) || filesize( $tarball ) < 1024 * 1024 ) {
