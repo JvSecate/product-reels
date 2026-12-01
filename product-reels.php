@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.4.3b5
+ * Version: 0.4.3b6
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.4.3b5' );
+define( 'PRODUCT_REELS_VERSION', '0.4.3b6' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -669,7 +669,7 @@ class Product_Reels_Plugin {
 			$out_file = $dest_dir . wp_unique_filename( $dest_dir, $slug . '-preview.mp4' );
 			// Trim + strip audio + scale to max 480px wide + high quality compression.
 			$cmd = sprintf(
-				'%s -y -i %s -t %d -an -vf "scale=\'min(480,iw)\':-2" -c:v libx264 -preset fast -crf 28 -movflags +faststart %s 2>&1',
+				'%s -y -i %s -t %d -an -vf "scale=\'min(480,iw)\':-2" -c:v libx264 -preset fast -crf 28 -pix_fmt yuv420p -profile:v main -movflags +faststart %s 2>&1',
 				escapeshellarg( $ffmpeg ),
 				escapeshellarg( $video_path ),
 				$duration,

@@ -247,27 +247,36 @@
       }
     });
 
-    if ('IntersectionObserver' in window) {
-      const previews = Array.from(document.querySelectorAll('.reel-video__preview[src]'));
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const previews = Array.from(document.querySelectorAll('.reel-video__preview[src]'));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      if (reduceMotion) previews.forEach((video) => video.pause());
+    if (reduceMotion) {
+      // Visitors who ask the OS for reduced motion (e.g. Windows with animation
+      // effects off) get no autoplay; the preview plays while hovered or focused.
+      previews.forEach((video) => {
+        video.pause();
+        const card = video.closest('.reel-video') || video;
+        const play = () => video.play().catch(() => {});
+        const stop = () => video.pause();
+        card.addEventListener('pointerenter', play);
+        card.addEventListener('pointerleave', stop);
+        card.addEventListener('focus', play);
+        card.addEventListener('blur', stop);
+      });
+    } else if (previews.length && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target;
 
-      if (previews.length && !reduceMotion) {
-        const observer = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            const video = entry.target;
+          if (entry.isIntersecting) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        });
+      }, { threshold: 0.25 });
 
-            if (entry.isIntersecting) {
-              video.play().catch(() => {});
-            } else {
-              video.pause();
-            }
-          });
-        }, { threshold: 0.25 });
-
-        previews.forEach((video) => observer.observe(video));
-      }
+      previews.forEach((video) => observer.observe(video));
     }
   });
 })();
