@@ -186,3 +186,24 @@
   display: block;
   background: #000;
 }
+
+/* Native fullscreen must letterbox, never crop. Not wrapped in :where() so it
+   beats theme rules that set object-fit: cover on the lightbox video. Kept as
+   separate rules: an unknown prefixed selector would drop a combined rule. */
+.reel-lightbox video:fullscreen {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  box-shadow: none;
+}
+
+.reel-lightbox video:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  box-shadow: none;
+}
