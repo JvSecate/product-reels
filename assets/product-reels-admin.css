@@ -348,10 +348,6 @@
   vertical-align: text-bottom;
 }
 
-.pr-generate-btn.is-loading .dashicons {
-  animation: pr-spin .8s linear infinite;
-}
-
 @keyframes pr-spin {
   to { transform: rotate(360deg); }
 }

@@ -157,10 +157,8 @@
   function runGenerate(action, postId, spinnerSel, feedbackSel, btnSel, onSuccess) {
     const $btn     = $(btnSel);
     const $spinner = $(spinnerSel);
-    const $icon    = $btn.find('.dashicons');
 
     $btn.prop('disabled', true).addClass('is-loading');
-    $icon.addClass('dashicons-update-alt').removeClass('dashicons-update');
     $spinner.show();
     showFeedback(feedbackSel, i18n.generating, null);
 
@@ -183,7 +181,6 @@
     })
     .always(function () {
       $btn.prop('disabled', false).removeClass('is-loading');
-      $icon.addClass('dashicons-update').removeClass('dashicons-update-alt');
       $spinner.hide();
     });
   }
