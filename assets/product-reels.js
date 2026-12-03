@@ -144,6 +144,8 @@
     closeButton.setAttribute('aria-label', closeLabel);
     closeButton.textContent = '×';
     let activeVideo = null;
+    let activeGroup = [];
+    let activeIndex = -1;
     let previousFocus = null;
 
     const closeLightbox = () => {
@@ -156,6 +158,10 @@
       activeVideo.load();
       activeVideo.remove();
       activeVideo = null;
+      activeGroup = [];
+      activeIndex = -1;
+      stage.style.transform = '';
+      stage.style.opacity = '';
 
       lightbox.classList.remove('is-open');
       lightbox.setAttribute('aria-hidden', 'true');
@@ -175,13 +181,17 @@
         || '';
     };
 
-    const openLightbox = (src) => {
+    const openLightbox = (src, videoWrap) => {
       if (!src) {
         return;
       }
 
       closeLightbox();
       previousFocus = document.activeElement;
+
+      const container = videoWrap?.closest('.reels-grid') || document;
+      activeGroup = Array.from(container.querySelectorAll('.reel-video')).filter((item) => getFullSrc(item));
+      activeIndex = activeGroup.indexOf(videoWrap);
 
       activeVideo = document.createElement('video');
       activeVideo.src = src;
@@ -218,12 +228,12 @@
 
         event.preventDefault();
         event.stopPropagation();
-        openLightbox(src);
+        openLightbox(src, videoWrap);
       });
       videoWrap.addEventListener('keydown', (event) => {
         if (!['Enter', ' '].includes(event.key)) return;
         event.preventDefault();
-        openLightbox(getFullSrc(videoWrap));
+        openLightbox(getFullSrc(videoWrap), videoWrap);
       });
     });
 
@@ -232,6 +242,117 @@
         closeLightbox();
       }
     });
+
+    // Touch gestures: swipe left/right for next/previous reel, swipe down to close.
+    const SWIPE_LOCK_PX = 10;
+    const SWIPE_NAV_PX = 50;
+    const SWIPE_CLOSE_PX = 90;
+    const CONTROLS_ZONE_PX = 64;
+    let swipe = null;
+
+    const goToReel = (offset) => {
+      const nextIndex = activeIndex + offset;
+      const wrap = activeGroup[nextIndex];
+
+      if (!activeVideo || !wrap) {
+        return false;
+      }
+
+      const src = getFullSrc(wrap);
+
+      if (!src) {
+        return false;
+      }
+
+      activeIndex = nextIndex;
+      activeVideo.src = src;
+      activeVideo.play().catch(() => {});
+
+      return true;
+    };
+
+    const resetStage = (animate) => {
+      stage.style.transition = animate ? 'transform .2s ease, opacity .2s ease' : '';
+      stage.style.transform = '';
+      stage.style.opacity = '';
+    };
+
+    lightbox.addEventListener('touchstart', (event) => {
+      if (event.touches.length !== 1 || !activeVideo || event.target.closest('.reel-lightbox__close')) {
+        swipe = null;
+        return;
+      }
+
+      const touch = event.touches[0];
+      const rect = activeVideo.getBoundingClientRect();
+
+      // Leave the native controls (scrubber, buttons) alone.
+      if (event.target === activeVideo && touch.clientY > rect.bottom - CONTROLS_ZONE_PX) {
+        swipe = null;
+        return;
+      }
+
+      stage.style.transition = '';
+      swipe = { x: touch.clientX, y: touch.clientY, axis: '', dx: 0, dy: 0 };
+    }, { passive: true });
+
+    lightbox.addEventListener('touchmove', (event) => {
+      if (!swipe || event.touches.length !== 1) {
+        return;
+      }
+
+      const touch = event.touches[0];
+      swipe.dx = touch.clientX - swipe.x;
+      swipe.dy = touch.clientY - swipe.y;
+
+      if (!swipe.axis) {
+        if (Math.max(Math.abs(swipe.dx), Math.abs(swipe.dy)) < SWIPE_LOCK_PX) {
+          return;
+        }
+
+        swipe.axis = Math.abs(swipe.dx) > Math.abs(swipe.dy) ? 'x' : 'y';
+      }
+
+      // Not passive: stop the page and the video from scrolling or rubber-banding.
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+
+      if (swipe.axis === 'x') {
+        stage.style.transform = 'translateX(' + (swipe.dx * 0.4) + 'px)';
+      } else if (swipe.dy > 0) {
+        stage.style.transform = 'translateY(' + swipe.dy + 'px)';
+        stage.style.opacity = String(Math.max(0.3, 1 - swipe.dy / 400));
+      }
+    }, { passive: false });
+
+    const endSwipe = (event) => {
+      const current = swipe;
+      swipe = null;
+
+      if (!current || !current.axis) {
+        return;
+      }
+
+      if (event.type === 'touchend' && event.cancelable) {
+        // Swallow the synthetic click so the gesture does not hit the backdrop or video.
+        event.preventDefault();
+      }
+
+      if (event.type === 'touchend' && current.axis === 'y' && current.dy > SWIPE_CLOSE_PX) {
+        closeLightbox();
+        return;
+      }
+
+      resetStage(true);
+
+      if (event.type === 'touchend' && current.axis === 'x' && Math.abs(current.dx) > SWIPE_NAV_PX) {
+        goToReel(current.dx < 0 ? 1 : -1);
+      }
+    };
+
+    lightbox.addEventListener('touchend', endSwipe, { passive: false });
+    lightbox.addEventListener('touchcancel', endSwipe, { passive: true });
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && lightbox.classList.contains('is-open')) {
