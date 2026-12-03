@@ -148,6 +148,22 @@
     let activeIndex = -1;
     let previousFocus = null;
 
+    const setProduct = (videoWrap) => {
+      stage.querySelector('.reel-lightbox__product')?.remove();
+      lightbox.classList.remove('has-product');
+
+      const source = videoWrap?.closest('.reel-card')?.querySelector('.reel-product');
+
+      if (!source) {
+        return;
+      }
+
+      const product = source.cloneNode(true);
+      product.classList.add('reel-lightbox__product');
+      stage.appendChild(product);
+      lightbox.classList.add('has-product');
+    };
+
     const closeLightbox = () => {
       if (!activeVideo) {
         return;
@@ -160,6 +176,7 @@
       activeVideo = null;
       activeGroup = [];
       activeIndex = -1;
+      setProduct(null);
       stage.style.transform = '';
       stage.style.opacity = '';
 
@@ -200,6 +217,7 @@
       activeVideo.playsInline = true;
 
       stage.appendChild(activeVideo);
+      setProduct(videoWrap);
       lightbox.dataset.previousBodyOverflow = document.body.style.overflow || '';
       document.body.style.overflow = 'hidden';
       lightbox.classList.add('is-open');
@@ -266,6 +284,7 @@
 
       activeIndex = nextIndex;
       activeVideo.src = src;
+      setProduct(wrap);
       activeVideo.play().catch(() => {});
 
       return true;
