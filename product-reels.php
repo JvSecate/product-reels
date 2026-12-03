@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.4.3b11
+ * Version: 0.5.0
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.4.3b11' );
+define( 'PRODUCT_REELS_VERSION', '0.5.0' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -413,14 +413,14 @@ class Product_Reels_Plugin {
 					<span class="pr-badge pr-badge--optional"><?php esc_html_e( 'Optional', 'product-reels' ); ?></span>
 					<span class="pr-tooltip" data-tip="<?php esc_attr_e( 'A short, muted, compressed version of the video that autoplays in the reel card. The full video is only loaded when the user clicks.', 'product-reels' ); ?>">?</span>
 				</h4>
-				<?php if ( $has_ffmpeg ) : ?>
-					<div class="pr-field pr-field--checkbox">
-						<label>
-							<input type="checkbox" name="_pr_preview_enabled" id="pr_preview_enabled" value="1" <?php checked( $preview_enabled, '1' ); ?>>
-							<?php esc_html_e( 'Enable preview clip for this reel', 'product-reels' ); ?>
-						</label>
-					</div>
-					<div class="pr-preview-options" id="pr_preview_options" <?php echo $preview_enabled ? '' : 'style="display:none"'; ?>>
+				<div class="pr-field pr-field--checkbox">
+					<label>
+						<input type="checkbox" name="_pr_preview_enabled" id="pr_preview_enabled" value="1" <?php checked( $preview_enabled, '1' ); ?>>
+						<?php esc_html_e( 'Enable preview clip for this reel', 'product-reels' ); ?>
+					</label>
+				</div>
+				<div class="pr-preview-options" id="pr_preview_options" <?php echo $preview_enabled ? '' : 'style="display:none"'; ?>>
+					<?php if ( $has_ffmpeg ) : ?>
 						<div class="pr-field pr-field--inline">
 							<label for="pr_preview_duration">
 								<?php esc_html_e( 'Clip duration (seconds)', 'product-reels' ); ?>
@@ -430,25 +430,36 @@ class Product_Reels_Plugin {
 								value="<?php echo esc_attr( $preview_secs ); ?>"
 								min="1" max="30" step="1" style="width:80px">
 						</div>
-						<div class="pr-field">
-							<input type="hidden" name="_pr_preview_attachment_id" id="pr_preview_attachment_id" value="<?php echo esc_attr( $preview_id ?: '' ); ?>">
-							<?php if ( $preview_url ) : ?>
-								<div class="pr-preview-current">
-									<video src="<?php echo esc_url( $preview_url ); ?>" muted autoplay loop playsinline class="pr-upload-preview" style="max-width:120px"></video>
-									<span class="pr-preview-label"><?php esc_html_e( 'Current preview clip', 'product-reels' ); ?></span>
-								</div>
-							<?php endif; ?>
+					<?php else : ?>
+						<p class="pr-muted"><?php esc_html_e( 'Preview clip generation requires FFmpeg. You can still upload your own clip.', 'product-reels' ); ?></p>
+					<?php endif; ?>
+					<div class="pr-field">
+						<input type="hidden" name="_pr_preview_attachment_id" id="pr_preview_attachment_id" value="<?php echo esc_attr( $preview_id ?: '' ); ?>">
+						<?php if ( $preview_url ) : ?>
+							<div class="pr-preview-current">
+								<video src="<?php echo esc_url( $preview_url ); ?>" muted autoplay loop playsinline class="pr-upload-preview" style="max-width:120px"></video>
+								<span class="pr-preview-label"><?php esc_html_e( 'Current preview clip', 'product-reels' ); ?></span>
+							</div>
+						<?php endif; ?>
+						<?php if ( $has_ffmpeg ) : ?>
 							<button type="button" class="button button-primary pr-generate-btn" id="pr_gen_preview_btn" data-action="preview" data-post="<?php echo esc_attr( $post->ID ); ?>">
 								<span class="dashicons dashicons-update"></span>
 								<?php esc_html_e( 'Generate preview clip', 'product-reels' ); ?>
 							</button>
-							<div class="pr-spinner" id="pr_preview_spinner" style="display:none"></div>
-							<div class="pr-feedback" id="pr_preview_feedback"></div>
-						</div>
+						<?php endif; ?>
+						<button type="button" class="button" id="pr_upload_preview_btn">
+							<span class="dashicons dashicons-upload"></span>
+							<?php esc_html_e( 'Upload clip', 'product-reels' ); ?>
+						</button>
+						<?php if ( $preview_id ) : ?>
+							<button type="button" class="button pr-btn-link" id="pr_remove_preview_btn">
+								<?php esc_html_e( 'Remove preview clip', 'product-reels' ); ?>
+							</button>
+						<?php endif; ?>
+						<div class="pr-spinner" id="pr_preview_spinner" style="display:none"></div>
+						<div class="pr-feedback" id="pr_preview_feedback"></div>
 					</div>
-				<?php else : ?>
-					<p class="pr-muted"><?php esc_html_e( 'Preview clip generation requires FFmpeg. See the warning above.', 'product-reels' ); ?></p>
-				<?php endif; ?>
+				</div>
 			</div>
 		</div>
 		<?php
@@ -848,6 +859,9 @@ class Product_Reels_Plugin {
 				'noThumbnail'     => __( 'No thumbnail', 'product-reels' ),
 				'removeThumbnail' => __( 'Remove thumbnail', 'product-reels' ),
 				'currentPreviewClip' => __( 'Current preview clip', 'product-reels' ),
+				'selectClip'      => __( 'Select Preview Clip', 'product-reels' ),
+				'useClip'         => __( 'Use this clip', 'product-reels' ),
+				'removePreviewClip' => __( 'Remove preview clip', 'product-reels' ),
 				'error'           => __( 'Error.', 'product-reels' ),
 				'serverErrorTryAgain' => __( 'Server error. Please try again.', 'product-reels' ),
 				'downloading'     => __( '⏳ Downloading…', 'product-reels' ),

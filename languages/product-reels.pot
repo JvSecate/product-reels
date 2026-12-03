@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Product Reels 0.4.3\n"
+"Project-Id-Version: Product Reels 0.5.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-08-24 00:00-0300\n"
 "PO-Revision-Date: 2026-08-24 00:00-0300\n"
@@ -358,10 +358,6 @@ msgstr ""
 msgid "Preview clip generated (%ds)!"
 msgstr ""
 
-#: product-reels/product-reels.php:433
-msgid "Preview clip generation requires FFmpeg. See the warning above."
-msgstr ""
-
 #: product-reels/product-reels.php:1304
 msgid "Previous reels"
 msgstr ""
@@ -651,4 +647,19 @@ msgid "The downloaded archive failed checksum verification and was discarded."
 msgstr ""
 
 msgid "Could not move the extracted binary into place."
+msgstr ""
+
+msgid "Select Preview Clip"
+msgstr ""
+
+msgid "Use this clip"
+msgstr ""
+
+msgid "Remove preview clip"
+msgstr ""
+
+msgid "Upload clip"
+msgstr ""
+
+msgid "Preview clip generation requires FFmpeg. You can still upload your own clip."
 msgstr ""

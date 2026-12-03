@@ -8,7 +8,7 @@ A WordPress plugin for displaying shoppable vertical video reels linked to WooCo
 
 - **Upload or source Video** — paste a direct video URL or upload a file to the WordPress Media Library
 - **Thumbnail / poster image** — Select and extract a frame from the video via or upload your own image; prevents black screens while the video loads
-- **Preview clips** — generate a short, muted, compressed version of each video that autoplays silently on the card;
+- **Preview clips** — generate (or upload your own) a short, muted, compressed version of each video that autoplays silently on the card;
 - **Lightbox** — clicking a reel card opens the full video in an overlay (with audio and controls)
 - **Drag-to-scroll carousel** — desktop and touch friendly, with prev/next buttons
 - **WooCommerce integration** — link any product to show its image, name, and price below the reel
@@ -80,7 +80,7 @@ Enter the full path to your FFmpeg binary in **Product Reels → Settings → Op
 2. Enter a title (admin-only, not shown on the front end)
 3. Add a video via URL or file upload
 4. Generate or upload a thumbnail to prevent black screens
-5. Optionally enable and generate a preview clip
+5. Optionally enable a preview clip, then generate it from the video or upload your own
 6. Link a WooCommerce product (optional)
 7. Use **Menu Order** (in the right-hand panel) to control display order
 8. Publish

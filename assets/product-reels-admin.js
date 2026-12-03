@@ -112,6 +112,38 @@
   });
 
   /* -----------------------------------------------------------------------
+   * Media library picker – Preview clip
+   * -------------------------------------------------------------------- */
+  let clipFrame = null;
+
+  $('#pr_upload_preview_btn').on('click', function () {
+    if (clipFrame) {
+      clipFrame.open();
+      return;
+    }
+    clipFrame = wp.media({
+      title:    i18n.selectClip,
+      button:   { text: i18n.useClip },
+      library:  { type: 'video' },
+      multiple: false,
+    });
+
+    clipFrame.on('select', function () {
+      const att = clipFrame.state().get('selection').first().toJSON();
+      setPreviewClip(att.id, att.url);
+    });
+
+    clipFrame.open();
+  });
+
+  /* Remove preview clip */
+  $(document).on('click', '#pr_remove_preview_btn', function () {
+    $('#pr_preview_attachment_id').val('');
+    $('.pr-preview-current').remove();
+    $(this).remove();
+  });
+
+  /* -----------------------------------------------------------------------
    * Generate thumbnail via AJAX
    * -------------------------------------------------------------------- */
   $('#pr_gen_thumb_btn').on('click', function () {
@@ -135,25 +167,33 @@
       return;
     }
     runGenerate('preview', postId, '#pr_preview_spinner', '#pr_preview_feedback', '#pr_gen_preview_btn', function (data) {
-      $('#pr_preview_attachment_id').val(data.attachment_id);
-      // Update preview area
-      const $existing = $('.pr-preview-current');
-      const html =
-        '<div class="pr-preview-current">' +
-        '<video src="' + escAttr(data.url) + '" muted autoplay loop playsinline class="pr-upload-preview" style="max-width:120px"></video>' +
-        '<span class="pr-preview-label">' + escHtml(i18n.currentPreviewClip) + '</span>' +
-        '</div>';
-      if ($existing.length) {
-        $existing.replaceWith(html);
-      } else {
-        $('#pr_gen_preview_btn').before(html);
-      }
+      setPreviewClip(data.attachment_id, data.url);
     });
   });
 
   /* -----------------------------------------------------------------------
    * Helpers
    * -------------------------------------------------------------------- */
+  function setPreviewClip(id, url) {
+    $('#pr_preview_attachment_id').val(id);
+    const html =
+      '<div class="pr-preview-current">' +
+      '<video src="' + escAttr(url) + '" muted autoplay loop playsinline class="pr-upload-preview" style="max-width:120px"></video>' +
+      '<span class="pr-preview-label">' + escHtml(i18n.currentPreviewClip) + '</span>' +
+      '</div>';
+    const $existing = $('.pr-preview-current');
+    if ($existing.length) {
+      $existing.replaceWith(html);
+    } else {
+      $('#pr_preview_attachment_id').after(html);
+    }
+    if (!$('#pr_remove_preview_btn').length) {
+      $('#pr_upload_preview_btn').after(
+        ' <button type="button" class="button pr-btn-link" id="pr_remove_preview_btn">' + escHtml(i18n.removePreviewClip) + '</button>'
+      );
+    }
+  }
+
   function runGenerate(action, postId, spinnerSel, feedbackSel, btnSel, onSuccess) {
     const $btn     = $(btnSel);
     const $spinner = $(spinnerSel);
