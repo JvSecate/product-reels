@@ -90,6 +90,25 @@
   text-overflow: ellipsis;
 }
 
+:where(.reel-product-info del),
+:where(.reel-lightbox__product .reel-product-info del) {
+  display: block;
+  margin-left: -2px;
+  color: var(--product-reels-price-old, #777);
+  font-size: .78em;
+  font-weight: 400;
+  line-height: 1.2;
+  text-decoration: line-through;
+}
+
+:where(.reel-product-info ins),
+:where(.reel-lightbox__product .reel-product-info ins) {
+  display: block;
+  color: var(--product-reels-price-sale, #a82a22);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 :where(.carousel-control.reels-control--prev),
 :where(.carousel-control.reels-control--next),
 :where(.reels-control) {
