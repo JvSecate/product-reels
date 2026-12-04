@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.6.0
+ * Version: 0.7.0
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.6.0' );
+define( 'PRODUCT_REELS_VERSION', '0.7.0' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -178,6 +178,8 @@ class Product_Reels_Plugin {
 		add_action( 'add_meta_boxes',              [ $this, 'add_meta_boxes' ] );
 		add_action( 'save_post_product_reel',      [ $this, 'save_reel' ] );
 		add_action( 'wp_enqueue_scripts',          [ $this, 'enqueue_frontend_assets' ] );
+		add_action( 'wp_head',                     [ $this, 'print_share_meta' ], 5 );
+		add_filter( 'pre_get_document_title',      [ $this, 'filter_share_title' ], 20 );
 		add_action( 'admin_enqueue_scripts',       [ $this, 'enqueue_admin_assets' ] );
 		add_action( 'admin_notices',               [ $this, 'ffmpeg_admin_notice' ] );
 		add_action( 'admin_menu',                  [ $this, 'add_settings_page' ] );
@@ -203,6 +205,127 @@ class Product_Reels_Plugin {
 	/* -----------------------------------------------------------------------
 	 * Post type
 	 * -------------------------------------------------------------------- */
+	/**
+	 * The reel requested through ?reel=ID, or null. Reels are deep-linked on the
+	 * page that shows the carousel: that page opens the reel, and crawlers read
+	 * the Open Graph tags printed for it.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public function get_shared_reel(): ?array {
+		static $cache = false;
+
+		if ( false !== $cache ) {
+			return $cache;
+		}
+
+		$cache = null;
+		$id    = isset( $_GET['reel'] ) ? absint( wp_unslash( $_GET['reel'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$post  = $id ? get_post( $id ) : null;
+
+		if ( ! $post || 'product_reel' !== $post->post_type || 'publish' !== $post->post_status ) {
+			return null;
+		}
+
+		if ( 'upload' === get_post_meta( $id, '_pr_video_source', true ) ) {
+			$att_id    = absint( get_post_meta( $id, '_pr_video_attachment_id', true ) );
+			$video_url = $att_id ? wp_get_attachment_url( $att_id ) : '';
+		} else {
+			$att_id    = 0;
+			$video_url = (string) get_post_meta( $id, '_pr_video_url', true );
+		}
+
+		if ( ! $video_url ) {
+			return null;
+		}
+
+		$width  = 0;
+		$height = 0;
+		if ( $att_id ) {
+			$meta   = wp_get_attachment_metadata( $att_id );
+			$width  = is_array( $meta ) ? absint( $meta['width'] ?? 0 ) : 0;
+			$height = is_array( $meta ) ? absint( $meta['height'] ?? 0 ) : 0;
+		}
+
+		$product_id = absint( get_post_meta( $id, '_pr_product_id', true ) );
+		$product    = $product_id && function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+		if ( $product && 'publish' !== $product->get_status() ) {
+			$product = null;
+		}
+
+		$image_id  = absint( get_post_meta( $id, '_pr_thumbnail_id', true ) );
+		$image     = $image_id ? wp_get_attachment_image_src( $image_id, 'full' ) : false;
+		$image_url = $image ? $image[0] : '';
+		$image_w   = $image ? (int) $image[1] : 0;
+		$image_h   = $image ? (int) $image[2] : 0;
+
+		if ( ! $image_url && $product && $product->get_image_id() ) {
+			$image   = wp_get_attachment_image_src( $product->get_image_id(), 'large' );
+			$image_url = $image ? $image[0] : '';
+			$image_w   = $image ? (int) $image[1] : 0;
+			$image_h   = $image ? (int) $image[2] : 0;
+		}
+
+		$description = $product ? wp_trim_words( wp_strip_all_tags( $product->get_short_description() ), 30 ) : '';
+
+		$cache = [
+			'id'          => $id,
+			'title'       => $product ? $product->get_name() : get_the_title( $post ),
+			'description' => $description ? $description : get_bloginfo( 'description' ),
+			'video'       => $video_url,
+			'video_type'  => wp_check_filetype( wp_parse_url( $video_url, PHP_URL_PATH ) ?: '' )['type'] ?: 'video/mp4',
+			'video_w'     => $width ?: 720,
+			'video_h'     => $height ?: 1280,
+			'image'       => $image_url,
+			'image_w'     => $image_w,
+			'image_h'     => $image_h,
+			'url'         => add_query_arg( 'reel', $id, home_url( user_trailingslashit( $GLOBALS['wp']->request ?? '' ) ) ),
+		];
+
+		return $cache;
+	}
+
+	public function filter_share_title( $title ) {
+		$reel = $this->get_shared_reel();
+
+		return $reel ? $reel['title'] . ' – ' . get_bloginfo( 'name' ) : $title;
+	}
+
+	public function print_share_meta(): void {
+		$reel = $this->get_shared_reel();
+
+		if ( ! $reel ) {
+			return;
+		}
+
+		$tags = [
+			[ 'name', 'description', $reel['description'] ],
+			[ 'property', 'og:site_name', get_bloginfo( 'name' ) ],
+			[ 'property', 'og:locale', get_locale() ],
+			[ 'property', 'og:type', 'video.other' ],
+			[ 'property', 'og:title', $reel['title'] ],
+			[ 'property', 'og:description', $reel['description'] ],
+			[ 'property', 'og:url', $reel['url'] ],
+			[ 'property', 'og:video', $reel['video'] ],
+			[ 'property', 'og:video:secure_url', $reel['video'] ],
+			[ 'property', 'og:video:type', $reel['video_type'] ],
+			[ 'property', 'og:video:width', $reel['video_w'] ],
+			[ 'property', 'og:video:height', $reel['video_h'] ],
+			[ 'property', 'og:image', $reel['image'] ],
+			[ 'property', 'og:image:width', $reel['image_w'] ?: '' ],
+			[ 'property', 'og:image:height', $reel['image_h'] ?: '' ],
+			[ 'name', 'twitter:card', $reel['image'] ? 'summary_large_image' : 'summary' ],
+			[ 'name', 'twitter:title', $reel['title'] ],
+			[ 'name', 'twitter:image', $reel['image'] ],
+		];
+
+		foreach ( $tags as [ $attr, $key, $value ] ) {
+			if ( '' !== (string) $value ) {
+				printf( '<meta %s="%s" content="%s">' . "\n", esc_attr( $attr ), esc_attr( $key ), esc_attr( (string) $value ) );
+			}
+		}
+	}
+
 	public function register_post_type(): void {
 		register_post_type( 'product_reel', [
 			'labels' => [
@@ -1432,7 +1555,7 @@ function product_reels_render_section(): void {
 						$linked_product = null;
 					}
 					?>
-					<article class="reel-card" role="listitem"
+					<article class="reel-card" role="listitem" data-reel-id="<?php echo esc_attr( $post_id ); ?>"
 						data-full-src="<?php echo esc_url( $video_url ); ?>">
 						<div class="reel-video" data-full-src="<?php echo esc_url( $video_url ); ?>" role="button" tabindex="0" aria-label="<?php echo esc_attr( get_the_title() ); ?>">
 							<?php if ( $preview_url ) : ?>
@@ -1468,4 +1591,14 @@ function product_reels_render_section(): void {
 	<?php
 }
 
-new Product_Reels_Plugin();
+$product_reels_plugin = new Product_Reels_Plugin();
+
+/**
+ * The reel opened through ?reel=ID, or null. Themes can use this to skip their
+ * own social meta tags, because the plugin prints tags specific to the reel.
+ */
+function product_reels_get_shared_reel(): ?array {
+	global $product_reels_plugin;
+
+	return $product_reels_plugin instanceof Product_Reels_Plugin ? $product_reels_plugin->get_shared_reel() : null;
+}

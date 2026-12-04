@@ -228,16 +228,54 @@
     let activeIndex = -1;
     let previousFocus = null;
 
+    const getReelUrl = (reelId) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('reel', reelId);
+      url.hash = '';
+
+      return url.toString();
+    };
+
+    const clearReelUrl = () => {
+      const url = new URL(window.location.href);
+
+      if (!url.searchParams.has('reel')) {
+        return;
+      }
+
+      url.searchParams.delete('reel');
+
+      try {
+        window.history.replaceState(window.history.state, '', url.toString());
+      } catch (error) {
+        // Ignore.
+      }
+    };
+
     const setProduct = (videoWrap) => {
       stage.querySelector('.reel-lightbox__product')?.remove();
       lightbox.classList.remove('has-product');
 
       closeShareMenu();
+
+      if (!videoWrap) {
+        clearReelUrl();
+      }
+
       const source = videoWrap?.closest('.reel-card')?.querySelector('.reel-product');
+      const reelId = videoWrap?.closest('.reel-card')?.dataset.reelId;
       shareData = {
-        url: source?.href || window.location.href,
+        url: reelId ? getReelUrl(reelId) : window.location.href,
         title: source?.querySelector('strong')?.textContent.trim() || document.title
       };
+
+      if (reelId) {
+        try {
+          window.history.replaceState(window.history.state, '', getReelUrl(reelId));
+        } catch (error) {
+          // Some embedded browsers block history changes.
+        }
+      }
 
       if (!source) {
         return;
@@ -311,6 +349,10 @@
       activeVideo.play().catch(() => {});
     };
 
+    // Deep link: ?reel=ID opens that reel straight away.
+    const deepLinkedId = new URLSearchParams(window.location.search).get('reel');
+    const deepLinked = deepLinkedId ? document.querySelector('.reel-card[data-reel-id="' + CSS.escape(deepLinkedId) + '"] .reel-video') : null;
+
     document.querySelectorAll('.reel-video').forEach((videoWrap) => {
       videoWrap.addEventListener('click', (event) => {
         if (event.target.closest('a, button, input, select, textarea, label')) {
@@ -339,6 +381,18 @@
         openLightbox(getFullSrc(videoWrap), videoWrap);
       });
     });
+
+    if (deepLinked && getFullSrc(deepLinked)) {
+      openLightbox(getFullSrc(deepLinked), deepLinked);
+
+      // Browsers block autoplay with sound without a gesture: fall back to muted.
+      activeVideo?.play().catch(() => {
+        if (activeVideo) {
+          activeVideo.muted = true;
+          activeVideo.play().catch(() => {});
+        }
+      });
+    }
 
     lightbox.addEventListener('click', (event) => {
       if (!event.target.closest('.reel-lightbox__share-menu')) {

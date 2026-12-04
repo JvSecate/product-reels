@@ -10,6 +10,7 @@ A WordPress plugin for displaying shoppable vertical video reels linked to WooCo
 - **Thumbnail / poster image** — Select and extract a frame from the video via or upload your own image; prevents black screens while the video loads
 - **Preview clips** — generate (or upload your own) a short, muted, compressed version of each video that autoplays silently on the card;
 - **Lightbox** — clicking a reel card opens the full video in an overlay (with audio and controls)
+- **Sharing and deep links** — each open reel has its own `?reel=ID` URL that opens it directly; sharing it prints Open Graph / Twitter tags (video, poster, title, vertical dimensions) so chats show a rich preview
 - **Drag-to-scroll carousel** — desktop and touch friendly, with prev/next buttons
 - **WooCommerce integration** — link any product to show its image, name, and price below the reel
 - **One-click FFmpeg download** — downloads a static FFmpeg binary directly to your server from the plugin settings page; no SSH or manual installation required
