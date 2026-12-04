@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.5.1
+ * Version: 0.6.0
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.5.1' );
+define( 'PRODUCT_REELS_VERSION', '0.6.0' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -831,6 +831,10 @@ class Product_Reels_Plugin {
 			[
 				'featuredReelLabel' => __( 'Featured reel', 'product-reels' ),
 				'closeLabel' => __( 'Close', 'product-reels' ),
+				'shareLabel' => __( 'Share', 'product-reels' ),
+				'emailLabel' => __( 'Email', 'product-reels' ),
+				'copyLinkLabel' => __( 'Copy link', 'product-reels' ),
+				'linkCopiedLabel' => __( 'Link copied', 'product-reels' ),
 			]
 		);
 	}

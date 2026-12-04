@@ -135,7 +135,10 @@
     lightbox.setAttribute('aria-hidden', 'true');
     const featuredReelLabel = window.ProductReelsFrontend?.featuredReelLabel || 'Featured reel';
     const closeLabel = window.ProductReelsFrontend?.closeLabel || 'Close';
-    lightbox.innerHTML = '<div class="reel-lightbox__backdrop" aria-hidden="true"></div><div class="reel-lightbox__stage"><button class="reel-lightbox__close" type="button"></button></div>';
+    const i18n = window.ProductReelsFrontend || {};
+    const shareLabel = i18n.shareLabel || 'Share';
+    const shareIcon = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>';
+    lightbox.innerHTML = '<div class="reel-lightbox__backdrop" aria-hidden="true"></div><div class="reel-lightbox__stage"><button class="reel-lightbox__close" type="button"></button><button class="reel-lightbox__share" type="button" aria-haspopup="true" aria-expanded="false">' + shareIcon + '</button><div class="reel-lightbox__share-menu" role="menu" hidden></div></div>';
     document.body.appendChild(lightbox);
 
     const stage = lightbox.querySelector('.reel-lightbox__stage');
@@ -143,6 +146,83 @@
     stage.setAttribute('aria-label', featuredReelLabel);
     closeButton.setAttribute('aria-label', closeLabel);
     closeButton.textContent = '×';
+    const shareButton = lightbox.querySelector('.reel-lightbox__share');
+    const shareMenu = lightbox.querySelector('.reel-lightbox__share-menu');
+    shareButton.setAttribute('aria-label', shareLabel);
+    shareButton.setAttribute('title', shareLabel);
+    let shareData = { url: window.location.href, title: document.title };
+    let copyTimer = null;
+
+    const closeShareMenu = () => {
+      shareMenu.hidden = true;
+      shareButton.setAttribute('aria-expanded', 'false');
+    };
+
+    const buildShareMenu = () => {
+      const url = encodeURIComponent(shareData.url);
+      const text = encodeURIComponent(shareData.title);
+      const options = [
+        { label: 'WhatsApp', href: 'https://wa.me/?text=' + text + '%20' + url },
+        { label: 'Facebook', href: 'https://www.facebook.com/sharer/sharer.php?u=' + url },
+        { label: 'X', href: 'https://twitter.com/intent/tweet?text=' + text + '&url=' + url },
+        { label: 'Telegram', href: 'https://t.me/share/url?url=' + url + '&text=' + text },
+        { label: i18n.emailLabel || 'Email', href: 'mailto:?subject=' + text + '&body=' + url }
+      ];
+
+      shareMenu.textContent = '';
+      options.forEach((option) => {
+        const link = document.createElement('a');
+        link.className = 'reel-lightbox__share-item';
+        link.setAttribute('role', 'menuitem');
+        link.href = option.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = option.label;
+        shareMenu.appendChild(link);
+      });
+
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'reel-lightbox__share-item';
+      copy.setAttribute('role', 'menuitem');
+      copy.textContent = i18n.copyLinkLabel || 'Copy link';
+      copy.addEventListener('click', () => {
+        const done = () => {
+          copy.textContent = i18n.linkCopiedLabel || 'Link copied';
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(closeShareMenu, 1200);
+        };
+
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(shareData.url).then(done).catch(() => window.prompt(copy.textContent, shareData.url));
+        } else {
+          window.prompt(copy.textContent, shareData.url);
+        }
+      });
+      shareMenu.appendChild(copy);
+    };
+
+    shareButton.addEventListener('click', async (event) => {
+      event.stopPropagation();
+
+      // Phones and tablets: hand over to the native share sheet when it exists.
+      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+        try {
+          await navigator.share(shareData);
+        } catch (error) {
+          // Dismissed by the user.
+        }
+        return;
+      }
+
+      if (shareMenu.hidden) {
+        buildShareMenu();
+        shareMenu.hidden = false;
+        shareButton.setAttribute('aria-expanded', 'true');
+      } else {
+        closeShareMenu();
+      }
+    });
     let activeVideo = null;
     let activeGroup = [];
     let activeIndex = -1;
@@ -152,7 +232,12 @@
       stage.querySelector('.reel-lightbox__product')?.remove();
       lightbox.classList.remove('has-product');
 
+      closeShareMenu();
       const source = videoWrap?.closest('.reel-card')?.querySelector('.reel-product');
+      shareData = {
+        url: source?.href || window.location.href,
+        title: source?.querySelector('strong')?.textContent.trim() || document.title
+      };
 
       if (!source) {
         return;
@@ -256,6 +341,10 @@
     });
 
     lightbox.addEventListener('click', (event) => {
+      if (!event.target.closest('.reel-lightbox__share-menu')) {
+        closeShareMenu();
+      }
+
       if (event.target === lightbox || event.target.classList.contains('reel-lightbox__backdrop') || event.target.closest('.reel-lightbox__close')) {
         closeLightbox();
       }
@@ -297,7 +386,7 @@
     };
 
     lightbox.addEventListener('touchstart', (event) => {
-      if (event.touches.length !== 1 || !activeVideo || event.target.closest('.reel-lightbox__close')) {
+      if (event.touches.length !== 1 || !activeVideo || event.target.closest('.reel-lightbox__close, .reel-lightbox__share, .reel-lightbox__share-menu')) {
         swipe = null;
         return;
       }
@@ -376,9 +465,16 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && lightbox.classList.contains('is-open')) {
         event.preventDefault();
+
+        if (!shareMenu.hidden) {
+          closeShareMenu();
+          shareButton.focus();
+          return;
+        }
+
         closeLightbox();
       } else if (event.key === 'Tab' && lightbox.classList.contains('is-open')) {
-        const focusable = [closeButton, activeVideo].filter(Boolean);
+        const focusable = [closeButton, shareButton, activeVideo].filter(Boolean);
         const index = focusable.indexOf(document.activeElement);
         if (focusable.length) {
           event.preventDefault();

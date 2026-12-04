@@ -663,3 +663,15 @@ msgstr ""
 
 msgid "Preview clip generation requires FFmpeg. You can still upload your own clip."
 msgstr ""
+
+msgid "Share"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Link copied"
+msgstr ""
