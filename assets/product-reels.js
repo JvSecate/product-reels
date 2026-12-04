@@ -404,7 +404,7 @@
       }
     });
 
-    // Touch gestures: swipe left/right for next/previous reel, swipe down to close.
+    // Touch gestures: swipe left/right for next/previous reel, swipe up to close.
     const SWIPE_LOCK_PX = 10;
     const SWIPE_NAV_PX = 50;
     const SWIPE_CLOSE_PX = 90;
@@ -482,9 +482,9 @@
 
       if (swipe.axis === 'x') {
         stage.style.transform = 'translateX(' + (swipe.dx * 0.4) + 'px)';
-      } else if (swipe.dy > 0) {
+      } else if (swipe.dy < 0) {
         stage.style.transform = 'translateY(' + swipe.dy + 'px)';
-        stage.style.opacity = String(Math.max(0.3, 1 - swipe.dy / 400));
+        stage.style.opacity = String(Math.max(0.3, 1 + swipe.dy / 400));
       }
     }, { passive: false });
 
@@ -501,7 +501,7 @@
         event.preventDefault();
       }
 
-      if (event.type === 'touchend' && current.axis === 'y' && current.dy > SWIPE_CLOSE_PX) {
+      if (event.type === 'touchend' && current.axis === 'y' && current.dy < -SWIPE_CLOSE_PX) {
         closeLightbox();
         return;
       }
