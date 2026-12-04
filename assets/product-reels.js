@@ -137,7 +137,7 @@
     const closeLabel = window.ProductReelsFrontend?.closeLabel || 'Close';
     const i18n = window.ProductReelsFrontend || {};
     const shareLabel = i18n.shareLabel || 'Share';
-    const shareIcon = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>';
+    const shareIcon = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
     lightbox.innerHTML = '<div class="reel-lightbox__backdrop" aria-hidden="true"></div><div class="reel-lightbox__stage"><button class="reel-lightbox__close" type="button"></button><button class="reel-lightbox__share" type="button" aria-haspopup="true" aria-expanded="false">' + shareIcon + '</button><div class="reel-lightbox__share-menu" role="menu" hidden></div></div>';
     document.body.appendChild(lightbox);
 
@@ -145,7 +145,7 @@
     const closeButton = lightbox.querySelector('.reel-lightbox__close');
     stage.setAttribute('aria-label', featuredReelLabel);
     closeButton.setAttribute('aria-label', closeLabel);
-    closeButton.textContent = '×';
+    closeButton.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="15 18 9 12 15 6"/></svg>';
     const shareButton = lightbox.querySelector('.reel-lightbox__share');
     const shareMenu = lightbox.querySelector('.reel-lightbox__share-menu');
     shareButton.setAttribute('aria-label', shareLabel);
