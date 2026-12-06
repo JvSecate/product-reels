@@ -404,6 +404,13 @@
   left: 10px;
 }
 
+@media (min-width: 641px) {
+  .reel-lightbox .reel-lightbox__close,
+  .reel-lightbox .reel-lightbox__close:hover {
+    top: 12px;
+  }
+}
+
 .reel-lightbox .reel-lightbox__share,
 .reel-lightbox .reel-lightbox__share:hover {
   top: 55%;
