@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.6.4
+ * Version: 0.6.5
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.6.4' );
+define( 'PRODUCT_REELS_VERSION', '0.6.5' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -179,6 +179,7 @@ class Product_Reels_Plugin {
 		add_action( 'save_post_product_reel',      [ $this, 'save_reel' ] );
 		add_action( 'wp_enqueue_scripts',          [ $this, 'enqueue_frontend_assets' ] );
 		add_action( 'wp_head',                     [ $this, 'print_share_meta' ], 5 );
+		add_action( 'wp', [ $this, 'claim_share_meta' ] );
 		add_filter( 'pre_get_document_title',      [ $this, 'filter_share_title' ], 20 );
 		add_action( 'admin_enqueue_scripts',       [ $this, 'enqueue_admin_assets' ] );
 		add_action( 'admin_notices',               [ $this, 'ffmpeg_admin_notice' ] );
@@ -259,13 +260,6 @@ class Product_Reels_Plugin {
 		$image_w   = $image ? (int) $image[1] : 0;
 		$image_h   = $image ? (int) $image[2] : 0;
 
-		if ( ! $image_url && $product && $product->get_image_id() ) {
-			$image   = wp_get_attachment_image_src( $product->get_image_id(), 'large' );
-			$image_url = $image ? $image[0] : '';
-			$image_w   = $image ? (int) $image[1] : 0;
-			$image_h   = $image ? (int) $image[2] : 0;
-		}
-
 		$description = $product ? wp_trim_words( wp_strip_all_tags( $product->get_short_description() ), 30 ) : '';
 
 		$cache = [
@@ -283,6 +277,26 @@ class Product_Reels_Plugin {
 		];
 
 		return $cache;
+	}
+
+	/**
+	 * Stop SEO plugins from printing a second, product based preview for a shared
+	 * reel: the reel poster is the only image the link preview may use.
+	 */
+	public function claim_share_meta(): void {
+		if ( ! $this->get_shared_reel() ) {
+			return;
+		}
+
+		// Yoast SEO.
+		add_filter( 'wpseo_frontend_presenters', static function ( $presenters ) {
+			return array_filter( (array) $presenters, static function ( $presenter ) {
+				return ! is_object( $presenter ) || ! preg_match( '/(Open_Graph|OpenGraph|Twitter)/', get_class( $presenter ) );
+			} );
+		}, 99 );
+		// Rank Math and All in One SEO.
+		add_filter( 'rank_math/frontend/disable_integration', '__return_true' );
+		add_filter( 'aioseo_disable_social_meta', '__return_true' );
 	}
 
 	public function filter_share_title( $title ) {
@@ -316,6 +330,7 @@ class Product_Reels_Plugin {
 			[ 'property', 'og:image:height', $reel['image_h'] ?: '' ],
 			[ 'name', 'twitter:card', $reel['image'] ? 'summary_large_image' : 'summary' ],
 			[ 'name', 'twitter:title', $reel['title'] ],
+			[ 'name', 'twitter:description', $reel['description'] ],
 			[ 'name', 'twitter:image', $reel['image'] ],
 		];
 

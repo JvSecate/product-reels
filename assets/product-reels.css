@@ -425,3 +425,144 @@
   right: 56px;
   transform: translateY(-50%);
 }
+
+/* Share dialog, styled like a video site's share panel. */
+.reel-lightbox .reel-lightbox__share-menu {
+  top: 50%;
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100% - 32px));
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 16px 18px 18px;
+  border-radius: 14px;
+  background: #fff;
+  color: #0f0f0f;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+}
+
+.reel-lightbox .reel-lightbox__share-menu[hidden] {
+  display: none;
+}
+
+.reel-lightbox .reel-lightbox__share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-size: 1.1rem;
+}
+
+.reel-lightbox .reel-lightbox__share-dismiss {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #0f0f0f;
+  cursor: pointer;
+}
+
+.reel-lightbox .reel-lightbox__share-dismiss:hover {
+  background: #f1f1f1;
+}
+
+.reel-lightbox .reel-lightbox__share-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.reel-lightbox .reel-lightbox__share-row::-webkit-scrollbar {
+  display: none;
+}
+
+.reel-lightbox .reel-lightbox__share-item {
+  display: flex;
+  flex: 0 0 auto;
+  width: 72px;
+  padding: 6px 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  color: #0f0f0f;
+  font-size: .72rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.reel-lightbox .reel-lightbox__share-item:hover,
+.reel-lightbox .reel-lightbox__share-item:focus-visible {
+  background: #f1f1f1;
+}
+
+.reel-lightbox .reel-lightbox__share-icon {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+
+.reel-lightbox .reel-lightbox__share-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.reel-lightbox .reel-lightbox__share-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #d0d0d0;
+  border-radius: 10px;
+  background: #f8f8f8;
+}
+
+.reel-lightbox .reel-lightbox__share-link input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #0f0f0f;
+  font: inherit;
+  font-size: .85rem;
+  outline: none;
+}
+
+.reel-lightbox .reel-lightbox__share-copy {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: #065fd4;
+  color: #fff;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reel-lightbox .reel-lightbox__share-copy:hover {
+  background: #0553b8;
+}
+
+.reel-lightbox .reel-lightbox__share-copy.is-copied {
+  background: #1e8e3e;
+}
+
+@media (max-width: 640px) {
+  .reel-lightbox .reel-lightbox__share-menu {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+  }
+}
