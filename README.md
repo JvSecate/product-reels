@@ -126,3 +126,13 @@ Large file downloads can exceed PHP's default `max_execution_time`. Either incre
 **Will the binary survive plugin updates?**
 Yes — it's stored in the uploads directory, not inside the plugin folder.
 
+---
+
+## Share Dialog Icons
+
+Files in `assets/icons/`, unmodified:
+
+- `whatsapp.svg`, `facebook.svg`, `x.svg`, `telegram.svg`: [Simple Icons](https://simpleicons.org) 16.38.0, [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md).
+- `email.svg`: [Material Design Icons](https://github.com/marella/material-design-icons) by Google (`@material-design-icons/svg` 0.14.15), [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+Brand names and logos are trademarks of their owners.

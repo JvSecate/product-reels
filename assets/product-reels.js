@@ -158,15 +158,6 @@
       shareButton.setAttribute('aria-expanded', 'false');
     };
 
-    const ICONS = {
-      whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M17.5 14.4c-.3-.15-1.7-.85-1.95-.95-.27-.1-.45-.15-.64.15-.2.3-.74.95-.9 1.14-.17.2-.33.22-.62.07-.3-.15-1.2-.44-2.28-1.4-.85-.75-1.4-1.68-1.57-1.96-.16-.3-.02-.45.13-.6.13-.13.3-.34.44-.5.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.65-1.57-.9-2.14-.23-.56-.47-.48-.64-.49h-.55c-.2 0-.5.07-.76.37-.26.3-1 .98-1 2.4s1.03 2.78 1.17 2.97c.15.2 2.03 3.1 4.9 4.35.7.3 1.24.48 1.66.6.7.22 1.33.19 1.83.12.56-.08 1.7-.7 1.95-1.37.24-.67.24-1.25.17-1.37-.07-.12-.27-.2-.57-.35zM12 3.5a8.5 8.5 0 0 0-7.3 12.85L3.5 20.5l4.25-1.1A8.5 8.5 0 1 0 12 3.5z"/></svg>',
-      facebook: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.4 19.5v-6.6h2.2l.35-2.6h-2.55V8.65c0-.75.2-1.25 1.28-1.25h1.37V5.08c-.24-.03-1.05-.1-2-.1-1.98 0-3.34 1.2-3.34 3.43v1.9H8.5v2.6h2.2v6.6z"/></svg>',
-      x: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#000"/><path fill="#fff" d="M13.5 11.1 17.9 6h-1.05l-3.82 4.43L9.98 6H6.5l4.62 6.7L6.5 18h1.05l4.04-4.7 3.23 4.7h3.48zm-1.43 1.66-.47-.67-3.72-5.3h1.6l3 4.28.47.67 3.9 5.55h-1.6z"/></svg>',
-      telegram: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#27A7E7"/><path fill="#fff" d="M5.6 11.8l11.2-4.3c.5-.2 1 .13.83.95l-1.9 8.97c-.14.64-.52.8-1.05.5l-2.9-2.14-1.4 1.35c-.15.15-.28.28-.58.28l.2-2.95 5.37-4.85c.23-.2-.05-.32-.36-.12l-6.64 4.18-2.86-.9c-.62-.2-.63-.62.13-.92z"/></svg>',
-      email: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#EA4335"/><path fill="#fff" d="M6.5 8h11c.28 0 .5.22.5.5v7c0 .28-.22.5-.5.5h-11a.5.5 0 0 1-.5-.5v-7c0-.28.22-.5.5-.5zm.5 1.4v5.6h10V9.4l-5 3.3z"/></svg>',
-      copy: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#606060"/><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 13.8a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.7.7"/><path d="M13.8 10.2a3 3 0 0 0-4.2 0l-2.1 2.1a3 3 0 0 0 4.2 4.2l.7-.7"/></g></svg>'
-    };
-
     const buildShareMenu = () => {
       const url = encodeURIComponent(shareData.url);
       const text = encodeURIComponent(shareData.title);
@@ -206,7 +197,7 @@
         link.href = option.href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.innerHTML = '<span class="reel-lightbox__share-icon">' + ICONS[option.icon] + '</span>';
+        link.innerHTML = '<span class="reel-lightbox__share-icon reel-lightbox__share-icon--' + option.icon + '" aria-hidden="true"></span>';
         const name = document.createElement('span');
         name.className = 'reel-lightbox__share-name';
         name.textContent = option.label;

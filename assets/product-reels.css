@@ -506,14 +506,50 @@
 
 .reel-lightbox .reel-lightbox__share-icon {
   display: block;
+  position: relative;
   width: 52px;
   height: 52px;
+  border-radius: 50%;
 }
 
-.reel-lightbox .reel-lightbox__share-icon svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+/* The SVG files in assets/icons/ are used as masks, so they stay unmodified. */
+.reel-lightbox .reel-lightbox__share-icon::after {
+  content: "";
+  position: absolute;
+  inset: var(--pr-icon-inset, 0);
+  background: var(--pr-icon-color, #fff);
+  -webkit-mask: var(--pr-icon) center / contain no-repeat;
+  mask: var(--pr-icon) center / contain no-repeat;
+}
+
+.reel-lightbox .reel-lightbox__share-icon--whatsapp {
+  --pr-icon: url("icons/whatsapp.svg");
+  --pr-icon-inset: 11px;
+  background: #25d366;
+}
+
+.reel-lightbox .reel-lightbox__share-icon--facebook {
+  --pr-icon: url("icons/facebook.svg");
+  --pr-icon-color: #0866ff;
+  background: radial-gradient(circle, #fff 65%, transparent 66%);
+}
+
+.reel-lightbox .reel-lightbox__share-icon--x {
+  --pr-icon: url("icons/x.svg");
+  --pr-icon-inset: 14px;
+  background: #000;
+}
+
+.reel-lightbox .reel-lightbox__share-icon--telegram {
+  --pr-icon: url("icons/telegram.svg");
+  --pr-icon-color: #26a5e4;
+  background: radial-gradient(circle, #fff 65%, transparent 66%);
+}
+
+.reel-lightbox .reel-lightbox__share-icon--email {
+  --pr-icon: url("icons/email.svg");
+  --pr-icon-inset: 13px;
+  background: #ea4335;
 }
 
 .reel-lightbox .reel-lightbox__share-link {
