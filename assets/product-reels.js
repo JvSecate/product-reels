@@ -577,21 +577,47 @@
       }
     });
 
+    // Browsers can only decode a few videos at once (hardware decoder limit).
+    // Playing every preview makes them blink, so only a few play at a time.
+    const MAX_PLAYING = 4;
     const previews = Array.from(document.querySelectorAll('.reel-video__preview[src]'));
     if (previews.length && 'IntersectionObserver' in window) {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          const video = entry.target;
+      const visible = new Set();
+      const playing = new Set();
 
-          if (entry.isIntersecting) {
-            video.play().catch(() => {});
-          } else {
+      const sync = () => {
+        playing.forEach((video) => {
+          if (!visible.has(video)) {
             video.pause();
+            playing.delete(video);
           }
         });
+
+        visible.forEach((video) => {
+          if (playing.size >= MAX_PLAYING || playing.has(video)) {
+            return;
+          }
+
+          playing.add(video);
+          video.play().catch(() => playing.delete(video));
+        });
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            visible.add(entry.target);
+          } else {
+            visible.delete(entry.target);
+          }
+        });
+
+        sync();
       }, { threshold: 0.25 });
 
       previews.forEach((video) => observer.observe(video));
+    } else {
+      previews.slice(0, MAX_PLAYING).forEach((video) => video.play().catch(() => {}));
     }
   });
 })();
