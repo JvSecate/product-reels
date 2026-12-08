@@ -400,4 +400,73 @@
     return html;
   }
 
+  /* -----------------------------------------------------------------------
+   * Settings page: regenerate preview clips
+   * -------------------------------------------------------------------- */
+  function regenRow($btn, reset) {
+    const $row = $btn.closest('tr');
+    const $fb  = $row.find('.pr-regen-feedback');
+    const dfd  = $.Deferred();
+
+    $btn.prop('disabled', true);
+    $fb.removeClass('is-success is-error').text(i18n.generating);
+
+    $.post(ajaxurl, {
+      action: 'product_reels_regen_preview',
+      nonce: nonce,
+      post_id: $btn.data('post'),
+      reset_duration: reset ? 1 : 0,
+    })
+    .done(function (res) {
+      if (res.success) {
+        $row.replaceWith(res.data.html);
+        $('#pr_preview_rows tr[data-post="' + $btn.data('post') + '"] .pr-regen-feedback')
+          .addClass('is-success').text(res.data.message);
+        dfd.resolve(true);
+      } else {
+        $fb.addClass('is-error').text((res.data && res.data.message) || i18n.error);
+        $btn.prop('disabled', false);
+        dfd.resolve(false);
+      }
+    })
+    .fail(function () {
+      $fb.addClass('is-error').text(i18n.serverErrorTryAgain);
+      $btn.prop('disabled', false);
+      dfd.resolve(false);
+    });
+
+    return dfd.promise();
+  }
+
+  $(document).on('click', '.pr-regen-btn', function () {
+    regenRow($(this), $('#pr_regen_reset_duration').is(':checked'));
+  });
+
+  $('#pr_regen_all_btn').on('click', function () {
+    const $all = $(this);
+    const $fb  = $('#pr_regen_all_feedback');
+    const reset = $('#pr_regen_reset_duration').is(':checked');
+    const ids = $('#pr_preview_rows .pr-regen-btn').map(function () { return $(this).data('post'); }).get();
+    let done = 0;
+    let failed = 0;
+
+    $all.prop('disabled', true);
+    $fb.removeClass('is-success is-error');
+
+    (function next(i) {
+      if (i >= ids.length) {
+        $all.prop('disabled', false);
+        $fb.addClass(failed ? 'is-error' : 'is-success')
+          .text(i18n.regenDone.replace('%1$d', done).replace('%2$d', failed));
+        return;
+      }
+      $fb.text(i18n.regenProgress.replace('%1$d', i + 1).replace('%2$d', ids.length));
+      const $btn = $('#pr_preview_rows tr[data-post="' + ids[i] + '"] .pr-regen-btn');
+      regenRow($btn, reset).then(function (ok) {
+        if (ok) { done++; } else { failed++; }
+        next(i + 1);
+      });
+    }(0));
+  });
+
 }(jQuery));

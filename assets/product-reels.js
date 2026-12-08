@@ -68,8 +68,10 @@
         grid.classList.remove('is-dragging');
       };
 
+      // Mouse drag only. Touch and pen scroll natively (swipe, momentum and
+      // snap), exactly like the product cards.
       grid.addEventListener('pointerdown', (event) => {
-        if (event.button !== 0) {
+        if (event.button !== 0 || event.pointerType !== 'mouse') {
           return;
         }
 
@@ -85,7 +87,7 @@
       });
 
       grid.addEventListener('pointermove', (event) => {
-        if (!isDragging) {
+        if (!isDragging || event.pointerType !== 'mouse') {
           return;
         }
 
@@ -579,7 +581,8 @@
 
     // Browsers can only decode a few videos at once (hardware decoder limit).
     // Playing every preview makes them blink, so only a few play at a time.
-    const MAX_PLAYING = 4;
+    // The limit comes from the plugin settings (Product Reels > Settings).
+    const MAX_PLAYING = Math.max(1, parseInt(window.ProductReelsFrontend?.maxPlaying, 10) || 6);
     const previews = Array.from(document.querySelectorAll('.reel-video__preview[src]'));
     if (previews.length && 'IntersectionObserver' in window) {
       const visible = new Set();
