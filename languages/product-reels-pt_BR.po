@@ -469,8 +469,8 @@ msgid "The binary did not run correctly. Common causes: it was downloaded for th
 msgstr "O binário não executou corretamente. Causas comuns: foi baixado para a arquitetura de CPU errada, perdeu a permissão de execução ou faltam bibliotecas do sistema neste servidor."
 
 #: product-reels/product-reels.php:456
-msgid "The numeric ID of the product to link to this reel. Find it in Products → hover over a product → look for ID in the URL."
-msgstr "O ID numérico do produto a vincular a este reel. Encontre-o em Produtos → passe o mouse sobre um produto → veja o ID na URL."
+msgid "Search the product to link to this reel by its name or SKU."
+msgstr "Pesquise o produto a vincular a este reel pelo nome ou SKU."
 
 #: product-reels/product-reels.php:349
 msgid "The poster image is shown before the video loads, preventing a black screen. Recommended: generate from the video or upload your own."
@@ -561,8 +561,8 @@ msgid "WooCommerce is not active. Product linking is unavailable."
 msgstr "O WooCommerce não está ativo. O vínculo de produtos está indisponível."
 
 #: product-reels/product-reels.php:455
-msgid "WooCommerce Product ID"
-msgstr "ID do produto do WooCommerce"
+msgid "WooCommerce Product"
+msgstr "Produto do WooCommerce"
 
 #: product-reels/product-reels.php:1040
 msgid "Writable"
@@ -843,3 +843,7 @@ msgstr "sem áudio"
 
 msgid "source fps"
 msgstr "fps original"
+
+#: product-reels/product-reels.php
+msgid "Search by name or SKU…"
+msgstr "Pesquisar por nome ou SKU…"

@@ -467,7 +467,7 @@ msgid "The binary did not run correctly. Common causes: it was downloaded for th
 msgstr ""
 
 #: product-reels/product-reels.php:456
-msgid "The numeric ID of the product to link to this reel. Find it in Products → hover over a product → look for ID in the URL."
+msgid "Search the product to link to this reel by its name or SKU."
 msgstr ""
 
 #: product-reels/product-reels.php:349
@@ -559,7 +559,7 @@ msgid "WooCommerce is not active. Product linking is unavailable."
 msgstr ""
 
 #: product-reels/product-reels.php:455
-msgid "WooCommerce Product ID"
+msgid "WooCommerce Product"
 msgstr ""
 
 #: product-reels/product-reels.php:1040
@@ -840,4 +840,8 @@ msgid "no audio"
 msgstr ""
 
 msgid "source fps"
+msgstr ""
+
+#: product-reels/product-reels.php
+msgid "Search by name or SKU…"
 msgstr ""
