@@ -27,6 +27,10 @@
   -ms-overflow-style: none;
   flex: 1 1 auto;
   outline: none;
+  /* Touch swipe is native scrolling. Keep pan-x allowed: a theme rule with
+     `touch-action: pan-y` (or none) on .reels-grid disables horizontal swiping
+     on phones. This rule is :where() (zero specificity), so any theme override
+     wins; the theme must not restrict it. */
   touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-inline: contain;
