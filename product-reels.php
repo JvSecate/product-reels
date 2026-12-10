@@ -775,12 +775,19 @@ class Product_Reels_Plugin {
 			<?php else : ?>
 				<div class="pr-field">
 					<label for="pr_product_id">
-						<?php esc_html_e( 'WooCommerce Product ID', 'product-reels' ); ?>
-						<span class="pr-tooltip" data-tip="<?php esc_attr_e( 'The numeric ID of the product to link to this reel. Find it in Products → hover over a product → look for ID in the URL.', 'product-reels' ); ?>">?</span>
+						<?php esc_html_e( 'WooCommerce Product', 'product-reels' ); ?>
+						<span class="pr-tooltip" data-tip="<?php esc_attr_e( 'Search the product to link to this reel by its name or SKU.', 'product-reels' ); ?>">?</span>
 					</label>
-					<input type="number" id="pr_product_id" name="_pr_product_id"
-						value="<?php echo esc_attr( $product_id ?: '' ); ?>"
-						placeholder="e.g. 42" min="1" class="small-text">
+					<input type="hidden" name="_pr_product_id" value="">
+					<select id="pr_product_id" name="_pr_product_id"
+						class="wc-product-search" style="width:100%;"
+						data-action="woocommerce_json_search_products"
+						data-allow_clear="true"
+						data-placeholder="<?php esc_attr_e( 'Search by name or SKU…', 'product-reels' ); ?>">
+						<?php if ( $product ) : ?>
+							<option value="<?php echo esc_attr( $product_id ); ?>" selected="selected"><?php echo esc_html( wp_strip_all_tags( $product->get_formatted_name() ) ); ?></option>
+						<?php endif; ?>
+					</select>
 				</div>
 				<?php if ( $product ) : ?>
 					<div class="pr-product-preview">
@@ -1342,7 +1349,12 @@ class Product_Reels_Plugin {
 		$screen = get_current_screen();
 		if ( ! $screen || $screen->post_type !== 'product_reel' ) {
 			return;
-		}		wp_enqueue_media();
+		}
+		wp_enqueue_media();
+		if ( function_exists( 'WC' ) ) {
+			wp_enqueue_script( 'wc-enhanced-select' );
+			wp_enqueue_style( 'woocommerce_admin_styles' );
+		}
 		wp_enqueue_style( 'product-reels-admin', PRODUCT_REELS_URL . 'assets/product-reels-admin.css', [], PRODUCT_REELS_VERSION );
 		wp_enqueue_script( 'product-reels-admin', PRODUCT_REELS_URL . 'assets/product-reels-admin.js', [ 'jquery', 'wp-util' ], PRODUCT_REELS_VERSION, true );
 		wp_localize_script( 'product-reels-admin', 'ProductReels', [
