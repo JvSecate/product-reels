@@ -89,7 +89,23 @@
   min-width: 0;
 }
 
-:where(.reel-product-info strong),
+:where(.reel-card) {
+  min-width: 0;
+}
+
+:where(.reel-product-info strong) {
+  display: -webkit-box;
+  height: 2.6em;
+  line-height: 1.3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 :where(.reel-product-info span) {
   overflow: hidden;
   text-overflow: ellipsis;
