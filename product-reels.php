@@ -207,6 +207,7 @@ function product_reels_sanitize_preview_settings( $input ): array {
 	$profiles = [ 'baseline', 'main', 'high' ];
 	$levels   = [ '', '3.0', '3.1', '4.0', '4.1', '4.2' ];
 
+	$level = (string) ( $in['level'] ?? '' );
 	$gop = isset( $in['gop'] ) && is_numeric( $in['gop'] ) ? (float) $in['gop'] : (float) $d['gop'];
 
 	return [
@@ -218,7 +219,7 @@ function product_reels_sanitize_preview_settings( $input ): array {
 		'gop'         => round( max( 0, min( 10, $gop ) ), 1 ),
 		'audio'       => ! empty( $in['audio'] ) ? 1 : 0,
 		'profile'     => in_array( $in['profile'] ?? '', $profiles, true ) ? $in['profile'] : $d['profile'],
-		'level'       => in_array( (string) ( $in['level'] ?? '' ), $levels, true ) ? (string) $in['level'] : $d['level'],
+		'level'       => in_array( $level, $levels, true ) ? $level : $d['level'],
 		'max_playing' => $int( 'max_playing', 1, 20 ),
 	];
 }
