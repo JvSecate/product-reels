@@ -453,6 +453,14 @@ class Product_Reels_Plugin {
 		// Rank Math and All in One SEO.
 		add_filter( 'rank_math/frontend/disable_integration', '__return_true' );
 		add_filter( 'aioseo_disable_social_meta', '__return_true' );
+		// The SEO Framework.
+		add_filter( 'the_seo_framework_overwrite_titles', '__return_false' );
+		add_filter( 'the_seo_framework_meta_render_data', static function ( $tags ) {
+			return array_filter( (array) $tags, static function ( $tag ) {
+				$key = $tag['attributes']['property'] ?? $tag['attributes']['name'] ?? '';
+				return ! preg_match( '/^(description$|og:|twitter:|article:)/', (string) $key );
+			} );
+		}, 99 );
 	}
 
 	public function filter_share_title( $title ) {
