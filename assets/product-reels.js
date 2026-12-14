@@ -379,6 +379,7 @@
       activeVideo.src = src;
       activeVideo.controls = true;
       activeVideo.autoplay = true;
+      activeVideo.loop = true;
       activeVideo.playsInline = true;
 
       stage.appendChild(activeVideo);
