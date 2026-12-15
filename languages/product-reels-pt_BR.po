@@ -847,3 +847,7 @@ msgstr "fps original"
 #: product-reels/product-reels.php
 msgid "Search by name or SKU…"
 msgstr "Pesquisar por nome ou SKU…"
+
+#: product-reels/product-reels.php
+msgid "Sold out"
+msgstr "Esgotado"

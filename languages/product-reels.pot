@@ -845,3 +845,7 @@ msgstr ""
 #: product-reels/product-reels.php
 msgid "Search by name or SKU…"
 msgstr ""
+
+#: product-reels/product-reels.php
+msgid "Sold out"
+msgstr ""
