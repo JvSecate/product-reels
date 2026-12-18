@@ -416,6 +416,7 @@
       nonce: nonce,
       post_id: $btn.data('post'),
       reset_duration: reset ? 1 : 0,
+      keep_duration: $('#pr_regen_keep_duration').is(':checked') ? 1 : 0,
     })
     .done(function (res) {
       if (res.success) {

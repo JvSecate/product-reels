@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.6.12
+ * Version: 0.6.13
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.6.12' );
+define( 'PRODUCT_REELS_VERSION', '0.6.13' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -1035,8 +1035,21 @@ class Product_Reels_Plugin {
 	 *
 	 * @return array|\WP_Error
 	 */
-	private function build_preview( int $post_id, bool $reset_duration = false ) {
-		if ( $reset_duration ) {
+	private function build_preview( int $post_id, bool $reset_duration = false, bool $keep_duration = false ) {
+		if ( $keep_duration ) {
+			// Keep the length of the current clip, saved as the reel's own duration when it differs from the default.
+			$cur_id   = absint( get_post_meta( $post_id, '_pr_preview_attachment_id', true ) );
+			$cur_file = $cur_id ? (string) get_attached_file( $cur_id ) : '';
+			$probe    = $cur_file && file_exists( $cur_file ) ? product_reels_probe_clip( $cur_file ) : [];
+			if ( isset( $probe['duration'] ) && $probe['duration'] > 0 ) {
+				$secs = max( 1, min( 30, (int) round( $probe['duration'] ) ) );
+				if ( $secs === product_reels_preview_settings()['duration'] ) {
+					delete_post_meta( $post_id, '_pr_preview_duration' );
+				} else {
+					update_post_meta( $post_id, '_pr_preview_duration', $secs );
+				}
+			}
+		} elseif ( $reset_duration ) {
 			delete_post_meta( $post_id, '_pr_preview_duration' );
 		}
 
@@ -1108,7 +1121,7 @@ class Product_Reels_Plugin {
 			@set_time_limit( 300 );
 		}
 
-		$result = $this->build_preview( $post_id, ! empty( $_POST['reset_duration'] ) );
+		$result = $this->build_preview( $post_id, ! empty( $_POST['reset_duration'] ), ! empty( $_POST['keep_duration'] ) );
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error( [ 'message' => $result->get_error_message() ] );
 		}
@@ -1747,6 +1760,7 @@ class Product_Reels_Plugin {
 						<p>
 							<button type="button" class="button button-primary" id="pr_regen_all_btn"><?php esc_html_e( 'Regenerate all previews', 'product-reels' ); ?></button>
 							<label style="margin-left:12px"><input type="checkbox" id="pr_regen_reset_duration" value="1"> <?php esc_html_e( 'Use the default duration for every reel (clears per-reel durations)', 'product-reels' ); ?></label>
+							<label style="margin-left:12px"><input type="checkbox" id="pr_regen_keep_duration" value="1"> <?php esc_html_e( 'Do not change the duration (keep the length of each current clip)', 'product-reels' ); ?></label>
 							<label style="margin-left:12px"><input type="checkbox" id="pr_regen_manual" value="1"> <?php esc_html_e( 'Also replace manually uploaded previews', 'product-reels' ); ?></label>
 							<span class="pr-feedback" id="pr_regen_all_feedback"></span>
 						</p>
