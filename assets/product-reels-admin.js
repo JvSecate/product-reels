@@ -446,7 +446,10 @@
     const $all = $(this);
     const $fb  = $('#pr_regen_all_feedback');
     const reset = $('#pr_regen_reset_duration').is(':checked');
-    const ids = $('#pr_preview_rows .pr-regen-btn').map(function () { return $(this).data('post'); }).get();
+    const withManual = $('#pr_regen_manual').is(':checked');
+    const ids = $('#pr_preview_rows .pr-regen-btn').filter(function () {
+      return withManual || !$(this).data('manual');
+    }).map(function () { return $(this).data('post'); }).get();
     let done = 0;
     let failed = 0;
 
