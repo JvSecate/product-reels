@@ -60,10 +60,6 @@ msgstr "Chame a função abaixo em qualquer template do tema ou bloco PHP do con
 msgid "Change Video"
 msgstr "Alterar vídeo"
 
-#: product-reels/product-reels.php:409
-msgid "Clip duration (seconds)"
-msgstr "Duração do clipe (segundos)"
-
 #: product-reels/product-reels.php:789
 msgid "Connecting to johnvansickle.com and downloading static FFmpeg binary (~40 MB)…"
 msgstr "Conectando a johnvansickle.com e baixando o binário estático do FFmpeg (~40 MB)…"
@@ -694,20 +690,8 @@ msgstr "Limita a carga do decodificador. Celulares com decodificadores de hardwa
 msgid "Codec"
 msgstr "Codec"
 
-msgid "Default length from the start of the video. A reel can set its own length in its editor."
-msgstr "Duração padrão a partir do início do vídeo. Cada reel pode definir a sua no editor."
-
-msgid "Differs from the current settings. Regenerate."
-msgstr "Diferente das configurações atuais. Gere novamente."
-
-msgid "Done. %1$d regenerated, %2$d failed."
-msgstr "Concluído. %1$d gerados novamente, %2$d com falha."
-
 msgid "Duration"
 msgstr "Duração"
-
-msgid "Duration (seconds)"
-msgstr "Duração (segundos)"
 
 msgid "Encoded with"
 msgstr "Codificado com"
@@ -715,29 +699,14 @@ msgstr "Codificado com"
 msgid "Encoder preset"
 msgstr "Preset do codificador"
 
-msgid "Encoding options for generated preview clips, and how many previews play at the same time. Save the settings, then regenerate the clips below to compare the result."
-msgstr "Opções de codificação dos clipes de prévia gerados e quantas prévias tocam ao mesmo tempo. Salve as configurações e gere os clipes novamente abaixo para comparar o resultado."
-
-msgid "File details"
-msgstr "Detalhes do arquivo"
-
 msgid "Frame rate (fps)"
 msgstr "Taxa de quadros (fps)"
-
-msgid "Generate"
-msgstr "Gerar"
-
-msgid "Generated previews"
-msgstr "Prévias geradas"
 
 msgid "H.264 level"
 msgstr "Nível H.264"
 
 msgid "H.264 profile"
 msgstr "Perfil H.264"
-
-msgid "How many seconds from the start of the video to include in the preview clip. Leave blank to use the default from Product Reels Settings."
-msgstr "Quantos segundos do início do vídeo entram no clipe de prévia. Deixe em branco para usar o padrão das configurações do Product Reels."
 
 msgid "Keep the audio track (AAC, 64 kb/s)"
 msgstr "Manter a faixa de áudio (AAC, 64 kb/s)"
@@ -751,9 +720,6 @@ msgstr "Keyframes"
 msgid "Lower is sharper and larger. 23 is high quality, 28 is a good balance for previews."
 msgstr "Menor é mais nítido e maior. 23 é alta qualidade, 28 é um bom equilíbrio para prévias."
 
-msgid "Matches the current settings"
-msgstr "Igual às configurações atuais"
-
 msgid "Maximum number of visible previews that play at the same time. Too many can make them blink on some devices. Applies on the next page load, no regeneration needed."
 msgstr "Número máximo de prévias visíveis tocando ao mesmo tempo. Muitas podem piscar em alguns aparelhos. Vale no próximo carregamento da página, sem precisar gerar novamente."
 
@@ -763,23 +729,8 @@ msgstr "Largura máxima (px)"
 msgid "No"
 msgstr "Não"
 
-msgid "No preview clip"
-msgstr "Sem clipe de prévia"
-
-msgid "No reel has the preview clip enabled yet."
-msgstr "Nenhum reel está com o clipe de prévia ativado."
-
-msgid "Own duration: %ds"
-msgstr "Duração própria: %ds"
-
-msgid "Preview"
-msgstr "Prévia"
-
 msgid "Preview Clips"
 msgstr "Clipes de prévia"
-
-msgid "Preview clip generated (%1$ds, %2$s)!"
-msgstr "Clipe de prévia gerado (%1$ds, %2$s)!"
 
 msgid "Previews play muted, so audio only adds file size."
 msgstr "As prévias tocam sem som, então o áudio só aumenta o tamanho do arquivo."
@@ -789,21 +740,6 @@ msgstr "Prévias tocando ao mesmo tempo"
 
 msgid "Quality (CRF)"
 msgstr "Qualidade (CRF)"
-
-msgid "Reel"
-msgstr "Reel"
-
-msgid "Reels with the preview clip enabled. Regenerating uses the saved settings above and re-reads the file details."
-msgstr "Reels com o clipe de prévia ativado. Gerar novamente usa as configurações salvas acima e relê os detalhes do arquivo."
-
-msgid "Regenerate"
-msgstr "Gerar novamente"
-
-msgid "Regenerate all previews"
-msgstr "Gerar todas as prévias novamente"
-
-msgid "Regenerating %1$d of %2$d…"
-msgstr "Gerando %1$d de %2$d…"
 
 msgid "Resolution"
 msgstr "Resolução"
@@ -817,23 +753,14 @@ msgstr "Tamanho"
 msgid "Slower presets give smaller files at the same quality but take longer to encode."
 msgstr "Presets mais lentos geram arquivos menores com a mesma qualidade, mas demoram mais para codificar."
 
-msgid "Unknown (generated before this feature)"
-msgstr "Desconhecido (gerado antes deste recurso)"
-
 msgid "Uploaded manually"
 msgstr "Enviado manualmente"
-
-msgid "Use the default duration for every reel (clears per-reel durations)"
-msgstr "Usar a duração padrão em todos os reels (apaga as durações individuais)"
 
 msgid "Videos narrower than this are not enlarged."
 msgstr "Vídeos mais estreitos que isso não são ampliados."
 
 msgid "audio on"
 msgstr "com áudio"
-
-msgid "level %s requested"
-msgstr "nível %s solicitado"
 
 msgid "no audio"
 msgstr "sem áudio"
@@ -849,8 +776,29 @@ msgstr "Pesquisar por nome ou SKU…"
 msgid "Sold out"
 msgstr "Esgotado"
 
-msgid "Do not change the duration (keep the length of each current clip)"
-msgstr "Não alterar a duração (manter o tamanho de cada clipe atual)"
-
 msgid "From the uploaded clip"
 msgstr "Do clipe enviado"
+
+msgid "Length of the preview clip, from the start. Leave blank to keep the full length when re-encoding an uploaded clip, or to use 3 seconds when creating a clip from the video."
+msgstr "Duração do clipe de prévia, a partir do início. Deixe em branco para manter a duração total ao recodificar um clipe enviado, ou para usar 3 segundos ao criar um clipe a partir do vídeo."
+
+msgid "Source"
+msgstr "Origem"
+
+msgid "seconds"
+msgstr "segundos"
+
+msgid "frames"
+msgstr "quadros"
+
+msgid "Encoding options for preview clips, and how many previews play at the same time. They apply the next time a clip is generated or re-encoded on a reel."
+msgstr "Opções de codificação dos clipes de prévia e quantas prévias são reproduzidas ao mesmo tempo. Elas valem na próxima vez que um clipe for gerado ou recodificado em um reel."
+
+msgid "Preview clip generated (%1$ss, %2$s)!"
+msgstr "Clipe de prévia gerado (%1$ss, %2$s)!"
+
+msgid "Clip duration:"
+msgstr "Duração do clipe:"
+
+msgid "Re-encode"
+msgstr "Recodificar"

@@ -546,3 +546,8 @@
   font-size: 13px;
   margin: 0 0 14px;
 }
+
+.pr-duration { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.pr-duration input { width: 90px; }
+.pr-preview-details { margin: 8px 0 0; font-size: 12px; }
+.pr-preview-details li { margin: 0 0 2px; }

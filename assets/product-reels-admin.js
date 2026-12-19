@@ -130,7 +130,7 @@
 
     clipFrame.on('select', function () {
       const att = clipFrame.state().get('selection').first().toJSON();
-      setPreviewClip(att.id, att.url);
+      pickPreviewClip(att.id);
     });
 
     clipFrame.open();
@@ -139,7 +139,8 @@
   /* Remove preview clip */
   $(document).on('click', '#pr_remove_preview_btn', function () {
     $('#pr_preview_attachment_id').val('');
-    $('.pr-preview-current').remove();
+    $('#pr_preview_panel').empty();
+    setUploaded(false);
     $(this).remove();
   });
 
@@ -167,32 +168,59 @@
       return;
     }
     runGenerate('preview', postId, '#pr_preview_spinner', '#pr_preview_feedback', '#pr_gen_preview_btn', function (data) {
-      setPreviewClip(data.attachment_id, data.url);
+      setPreviewClip(data.attachment_id, data);
     });
   });
 
   /* -----------------------------------------------------------------------
    * Helpers
    * -------------------------------------------------------------------- */
-  function setPreviewClip(id, url) {
+  function setPreviewClip(id, data) {
     $('#pr_preview_attachment_id').val(id);
-    const html =
-      '<div class="pr-preview-current">' +
-      '<video src="' + escAttr(url) + '" muted autoplay loop playsinline class="pr-upload-preview" style="max-width:120px"></video>' +
-      '<span class="pr-preview-label">' + escHtml(i18n.currentPreviewClip) + '</span>' +
-      '</div>';
-    const $existing = $('.pr-preview-current');
-    if ($existing.length) {
-      $existing.replaceWith(html);
-    } else {
-      $('#pr_preview_attachment_id').after(html);
-    }
+    $('#pr_preview_panel').html(data.html);
+    setUploaded(data.uploaded);
     if (!$('#pr_remove_preview_btn').length) {
       $('#pr_upload_preview_btn').after(
         ' <button type="button" class="button pr-btn-link" id="pr_remove_preview_btn">' + escHtml(i18n.removePreviewClip) + '</button>'
       );
     }
   }
+
+  function pickPreviewClip(id) {
+    const postId = $('#pr_gen_preview_btn').data('post') || $('#post_ID').val();
+    $('#pr_preview_attachment_id').val(id);
+    $.post(ajaxurl, { action: 'product_reels_preview_panel', nonce: nonce, post_id: postId, preview_id: id })
+      .done(function (res) {
+        if (!res.success) {
+          showFeedback('#pr_preview_feedback', res.data.message || i18n.error, false);
+          return;
+        }
+        setPreviewClip(id, res.data);
+        $('.pr-duration').data('fps', res.data.fps);
+        $('#pr_preview_frames').prop('disabled', !res.data.fps);
+        $('#pr_preview_duration').trigger('input');
+      })
+      .fail(function () {
+        showFeedback('#pr_preview_feedback', i18n.serverErrorTryAgain, false);
+      });
+  }
+
+  function setUploaded(uploaded) {
+    $('#pr_gen_preview_btn .pr-gen-label').text(uploaded ? i18n.reEncode : i18n.generateClip);
+  }
+
+  /* Clip duration: seconds and frames follow each other */
+  $('#pr_preview_duration').on('input', function () {
+    const fps = parseFloat($('.pr-duration').data('fps'));
+    const secs = parseFloat(this.value);
+    $('#pr_preview_frames').val(fps && !isNaN(secs) ? Math.round(secs * fps) : '');
+  });
+
+  $('#pr_preview_frames').on('input', function () {
+    const fps = parseFloat($('.pr-duration').data('fps'));
+    const frames = parseInt(this.value, 10);
+    $('#pr_preview_duration').val(fps && !isNaN(frames) ? Math.round(frames / fps * 1000) / 1000 : '');
+  });
 
   function runGenerate(action, postId, spinnerSel, feedbackSel, btnSel, onSuccess) {
     const $btn     = $(btnSel);
@@ -202,12 +230,18 @@
     $spinner.show();
     showFeedback(feedbackSel, i18n.generating, null);
 
-    $.post(ajaxurl, {
+    const request = {
       action:   'product_reels_generate_assets',
       nonce:    nonce,
       post_id:  postId,
       generate: action,
-    })
+    };
+    if (action === 'preview') {
+      request.preview_id = $('#pr_preview_attachment_id').val() || 0;
+      request.seconds = $('#pr_preview_duration').val() || '';
+    }
+
+    $.post(ajaxurl, request)
     .done(function (res) {
       if (res.success) {
         showFeedback(feedbackSel, res.data.message, true);
@@ -399,75 +433,5 @@
 
     return html;
   }
-
-  /* -----------------------------------------------------------------------
-   * Settings page: regenerate preview clips
-   * -------------------------------------------------------------------- */
-  function regenRow($btn, reset) {
-    const $row = $btn.closest('tr');
-    const $fb  = $row.find('.pr-regen-feedback');
-    const dfd  = $.Deferred();
-
-    $btn.prop('disabled', true);
-    $fb.removeClass('is-success is-error').text(i18n.generating);
-
-    $.post(ajaxurl, {
-      action: 'product_reels_regen_preview',
-      nonce: nonce,
-      post_id: $btn.data('post'),
-      reset_duration: reset ? 1 : 0,
-      keep_duration: $('#pr_regen_keep_duration').is(':checked') ? 1 : 0,
-    })
-    .done(function (res) {
-      if (res.success) {
-        $row.replaceWith(res.data.html);
-        $('#pr_preview_rows tr[data-post="' + $btn.data('post') + '"] .pr-regen-feedback')
-          .addClass('is-success').text(res.data.message);
-        dfd.resolve(true);
-      } else {
-        $fb.addClass('is-error').text((res.data && res.data.message) || i18n.error);
-        $btn.prop('disabled', false);
-        dfd.resolve(false);
-      }
-    })
-    .fail(function () {
-      $fb.addClass('is-error').text(i18n.serverErrorTryAgain);
-      $btn.prop('disabled', false);
-      dfd.resolve(false);
-    });
-
-    return dfd.promise();
-  }
-
-  $(document).on('click', '.pr-regen-btn', function () {
-    regenRow($(this), $('#pr_regen_reset_duration').is(':checked'));
-  });
-
-  $('#pr_regen_all_btn').on('click', function () {
-    const $all = $(this);
-    const $fb  = $('#pr_regen_all_feedback');
-    const reset = $('#pr_regen_reset_duration').is(':checked');
-    const ids = $('#pr_preview_rows .pr-regen-btn').map(function () { return $(this).data('post'); }).get();
-    let done = 0;
-    let failed = 0;
-
-    $all.prop('disabled', true);
-    $fb.removeClass('is-success is-error');
-
-    (function next(i) {
-      if (i >= ids.length) {
-        $all.prop('disabled', false);
-        $fb.addClass(failed ? 'is-error' : 'is-success')
-          .text(i18n.regenDone.replace('%1$d', done).replace('%2$d', failed));
-        return;
-      }
-      $fb.text(i18n.regenProgress.replace('%1$d', i + 1).replace('%2$d', ids.length));
-      const $btn = $('#pr_preview_rows tr[data-post="' + ids[i] + '"] .pr-regen-btn');
-      regenRow($btn, reset).then(function (ok) {
-        if (ok) { done++; } else { failed++; }
-        next(i + 1);
-      });
-    }(0));
-  });
 
 }(jQuery));
