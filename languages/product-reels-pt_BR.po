@@ -849,14 +849,8 @@ msgstr "Pesquisar por nome ou SKU…"
 msgid "Sold out"
 msgstr "Esgotado"
 
-msgid "Replace with generated"
-msgstr "Substituir por um gerado"
-
-msgid "The uploaded file stays in the media library."
-msgstr "O arquivo enviado continua na biblioteca de mídia."
-
-msgid "Also replace manually uploaded previews"
-msgstr "Substituir também as prévias enviadas manualmente"
-
 msgid "Do not change the duration (keep the length of each current clip)"
 msgstr "Não alterar a duração (manter o tamanho de cada clipe atual)"
+
+msgid "From the uploaded clip"
+msgstr "Do clipe enviado"

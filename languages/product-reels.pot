@@ -847,14 +847,8 @@ msgstr ""
 msgid "Sold out"
 msgstr ""
 
-msgid "Replace with generated"
-msgstr ""
-
-msgid "The uploaded file stays in the media library."
-msgstr ""
-
-msgid "Also replace manually uploaded previews"
-msgstr ""
-
 msgid "Do not change the duration (keep the length of each current clip)"
+msgstr ""
+
+msgid "From the uploaded clip"
 msgstr ""

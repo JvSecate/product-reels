@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Product Reels
  * Description: Display shoppable vertical video reels linked to WooCommerce products — similar to Instagram/TikTok reels, but on your own store.
- * Version: 0.6.13
+ * Version: 0.6.14
  * Author: Jv Secate
  * Text Domain: product-reels
  * Domain Path: /languages
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'PRODUCT_REELS_VERSION', '0.6.13' );
+define( 'PRODUCT_REELS_VERSION', '0.6.14' );
 define( 'PRODUCT_REELS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODUCT_REELS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -252,12 +252,11 @@ function product_reels_preview_command( string $ffmpeg, string $input, string $o
 		$vf .= ',fps=' . (int) $s['fps'];
 	}
 
-	$cmd = sprintf(
-		'%s -y -i %s -t %d',
-		escapeshellarg( $ffmpeg ),
-		escapeshellarg( $input ),
-		$duration
-	);
+	$cmd = sprintf( '%s -y -i %s', escapeshellarg( $ffmpeg ), escapeshellarg( $input ) );
+	// A duration of 0 keeps the whole input.
+	if ( $duration > 0 ) {
+		$cmd .= ' -t ' . $duration;
+	}
 	$cmd .= $s['audio'] ? ' -c:a aac -b:a 64k' : ' -an';
 	$cmd .= ' -vf "' . $vf . '"';
 	$cmd .= sprintf( ' -c:v libx264 -preset %s -crf %d -pix_fmt yuv420p -profile:v %s', $s['preset'], (int) $s['crf'], $s['profile'] );
@@ -1031,12 +1030,34 @@ class Product_Reels_Plugin {
 	}
 
 	/**
+	 * The manually uploaded clip behind a reel's current preview, or 0 when
+	 * the preview comes from the full video.
+	 */
+	private function preview_upload_id( int $post_id ): int {
+		$att_id = absint( get_post_meta( $post_id, '_pr_preview_attachment_id', true ) );
+		if ( ! $att_id ) {
+			return 0;
+		}
+		if ( $this->is_generated_attachment( $att_id, $post_id ) ) {
+			$att_id = absint( get_post_meta( $att_id, '_pr_source_id', true ) );
+		}
+		$file = $att_id ? (string) get_attached_file( $att_id ) : '';
+
+		return $file && is_readable( $file ) ? $att_id : 0;
+	}
+
+	/**
 	 * Encode a reel's preview clip with the saved settings and attach it.
+	 * With $from_upload, a manually uploaded preview is re-encoded from the
+	 * uploaded file instead of being cut from the full video.
 	 *
 	 * @return array|\WP_Error
 	 */
-	private function build_preview( int $post_id, bool $reset_duration = false, bool $keep_duration = false ) {
-		if ( $keep_duration ) {
+	private function build_preview( int $post_id, bool $reset_duration = false, bool $keep_duration = false, bool $from_upload = false ) {
+		$source_id   = $from_upload ? $this->preview_upload_id( $post_id ) : 0;
+		$full_length = $source_id && $keep_duration;
+
+		if ( $keep_duration && ! $source_id ) {
 			// Keep the length of the current clip, saved as the reel's own duration when it differs from the default.
 			$cur_id   = absint( get_post_meta( $post_id, '_pr_preview_attachment_id', true ) );
 			$cur_file = $cur_id ? (string) get_attached_file( $cur_id ) : '';
@@ -1049,11 +1070,11 @@ class Product_Reels_Plugin {
 					update_post_meta( $post_id, '_pr_preview_duration', $secs );
 				}
 			}
-		} elseif ( $reset_duration ) {
+		} elseif ( $reset_duration && ! $keep_duration ) {
 			delete_post_meta( $post_id, '_pr_preview_duration' );
 		}
 
-		$video_path = $this->resolve_video_path( $post_id );
+		$video_path = $source_id ? (string) get_attached_file( $source_id ) : $this->resolve_video_path( $post_id );
 		if ( is_wp_error( $video_path ) ) {
 			return $video_path;
 		}
@@ -1063,7 +1084,7 @@ class Product_Reels_Plugin {
 		$upload_dir = wp_upload_dir();
 		$dest_dir   = trailingslashit( $upload_dir['path'] );
 		$out_file   = $dest_dir . wp_unique_filename( $dest_dir, 'pr-' . $post_id . '-' . time() . '-preview.mp4' );
-		$cmd        = product_reels_preview_command( product_reels_ffmpeg_path(), $video_path, $out_file, $settings, $duration );
+		$cmd        = product_reels_preview_command( product_reels_ffmpeg_path(), $video_path, $out_file, $settings, $full_length ? 0 : $duration );
 		$cmd_output = shell_exec( $cmd );
 
 		if ( ! file_exists( $out_file ) ) {
@@ -1083,6 +1104,14 @@ class Product_Reels_Plugin {
 			wp_delete_attachment( $old_id, true );
 		}
 		update_post_meta( $post_id, '_pr_preview_attachment_id', $att_id );
+		if ( $source_id ) {
+			update_post_meta( $att_id, '_pr_source_id', $source_id );
+		}
+		if ( $full_length ) {
+			update_post_meta( $att_id, '_pr_full_length', '1' );
+			$probe    = product_reels_probe_clip( (string) get_attached_file( $att_id ) );
+			$duration = (int) round( $probe['duration'] ?? $duration );
+		}
 		update_post_meta( $att_id, '_pr_preview_params', wp_json_encode( product_reels_preview_params( $settings, $duration ) ) );
 
 		$file = get_attached_file( $att_id );
@@ -1121,7 +1150,7 @@ class Product_Reels_Plugin {
 			@set_time_limit( 300 );
 		}
 
-		$result = $this->build_preview( $post_id, ! empty( $_POST['reset_duration'] ), ! empty( $_POST['keep_duration'] ) );
+		$result = $this->build_preview( $post_id, ! empty( $_POST['reset_duration'] ), ! empty( $_POST['keep_duration'] ), true );
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error( [ 'message' => $result->get_error_message() ] );
 		}
@@ -1146,7 +1175,12 @@ class Product_Reels_Plugin {
 		$info      = $file && file_exists( $file ) ? product_reels_probe_clip( $file ) : [];
 		$stored    = $att_id ? json_decode( (string) get_post_meta( $att_id, '_pr_preview_params', true ), true ) : null;
 		$used      = is_array( $stored ) ? $stored : null;
-		$current   = product_reels_preview_params( $settings, $duration );
+		// A clip that kept the upload's full length is not compared against the duration setting.
+		if ( $used && get_post_meta( $att_id, '_pr_full_length', true ) ) {
+			$duration = (int) $used['duration'];
+		}
+		$current     = product_reels_preview_params( $settings, $duration );
+		$from_upload = $generated && get_post_meta( $att_id, '_pr_source_id', true );
 		$outdated  = $generated && ( ! $used || $used != $current );
 
 		ob_start();
@@ -1220,6 +1254,9 @@ class Product_Reels_Plugin {
 				<?php elseif ( $att_id ) : ?>
 					<span class="pr-muted"><?php esc_html_e( 'Uploaded manually', 'product-reels' ); ?></span>
 				<?php endif; ?>
+				<?php if ( $from_upload ) : ?>
+					<br><span class="pr-muted"><?php esc_html_e( 'From the uploaded clip', 'product-reels' ); ?></span>
+				<?php endif; ?>
 				<?php if ( $outdated ) : ?>
 					<br><span style="color:#b32d2e"><strong><?php esc_html_e( 'Differs from the current settings. Regenerate.', 'product-reels' ); ?></strong></span>
 				<?php elseif ( $generated ) : ?>
@@ -1227,19 +1264,9 @@ class Product_Reels_Plugin {
 				<?php endif; ?>
 			</td>
 			<td>
-				<?php $manual = $att_id && ! $generated; ?>
-				<button type="button" class="button pr-regen-btn" data-post="<?php echo esc_attr( $post_id ); ?>"<?php echo $manual ? ' data-manual="1"' : ''; ?>>
-					<?php
-					if ( $manual ) {
-						esc_html_e( 'Replace with generated', 'product-reels' );
-					} else {
-						echo esc_html( $att_id ? __( 'Regenerate', 'product-reels' ) : __( 'Generate', 'product-reels' ) );
-					}
-					?>
+				<button type="button" class="button pr-regen-btn" data-post="<?php echo esc_attr( $post_id ); ?>">
+					<?php echo esc_html( $att_id ? __( 'Regenerate', 'product-reels' ) : __( 'Generate', 'product-reels' ) ); ?>
 				</button>
-				<?php if ( $manual ) : ?>
-					<br><span class="pr-muted"><?php esc_html_e( 'The uploaded file stays in the media library.', 'product-reels' ); ?></span>
-				<?php endif; ?>
 				<span class="pr-feedback pr-regen-feedback"></span>
 			</td>
 		</tr>
@@ -1761,7 +1788,6 @@ class Product_Reels_Plugin {
 							<button type="button" class="button button-primary" id="pr_regen_all_btn"><?php esc_html_e( 'Regenerate all previews', 'product-reels' ); ?></button>
 							<label style="margin-left:12px"><input type="checkbox" id="pr_regen_reset_duration" value="1"> <?php esc_html_e( 'Use the default duration for every reel (clears per-reel durations)', 'product-reels' ); ?></label>
 							<label style="margin-left:12px"><input type="checkbox" id="pr_regen_keep_duration" value="1"> <?php esc_html_e( 'Do not change the duration (keep the length of each current clip)', 'product-reels' ); ?></label>
-							<label style="margin-left:12px"><input type="checkbox" id="pr_regen_manual" value="1"> <?php esc_html_e( 'Also replace manually uploaded previews', 'product-reels' ); ?></label>
 							<span class="pr-feedback" id="pr_regen_all_feedback"></span>
 						</p>
 						<table class="widefat striped pr-preview-table">
